@@ -1,5 +1,6 @@
 import "server-only";
 import type { BrandingInput, LogoUpload } from "./branding-rules";
+import type { EventSettingsInput } from "./event-settings-rules";
 import type { OrganisationInput } from "./rules";
 
 // Placeholder until the organisations table and logo storage exist (separate DB ticket):
@@ -37,5 +38,17 @@ export async function saveBranding(
   void ownerId;
   void branding;
   void logo;
+  return { ok: true };
+}
+
+export async function getEventSettings(ownerId: string): Promise<EventSettingsInput | null> {
+  void ownerId;
+  return null;
+}
+
+// The DB version also marks all three onboarding steps complete (AC10, AC11).
+export async function saveEventSettings(ownerId: string, settings: EventSettingsInput): Promise<{ ok: boolean }> {
+  void ownerId;
+  void settings;
   return { ok: true };
 }

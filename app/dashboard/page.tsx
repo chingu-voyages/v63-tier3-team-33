@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/session";
 import { VerifiedBanner } from "@/app/_components/verified-banner";
+import { OnboardingCompleteBanner } from "@/app/_components/onboarding-complete-banner";
 import { SignOutButton } from "@/app/_components/sign-out-button";
 
 export const metadata: Metadata = { title: "Your events" };
@@ -23,6 +24,7 @@ async function Content({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
   return (
     <>
       <VerifiedBanner searchParams={searchParams} />
+      <OnboardingCompleteBanner searchParams={searchParams} />
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-brand-800">Welcome, {user.fullName}</h1>
         <SignOutButton />
