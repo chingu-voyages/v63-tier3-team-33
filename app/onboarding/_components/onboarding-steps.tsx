@@ -1,3 +1,4 @@
+import { CheckIcon } from "@/app/(auth)/_components/icons";
 import { ONBOARDING_STEPS, type OnboardingStepKey } from "@/lib/onboarding/rules";
 
 export function OnboardingSteps({ current }: { current: OnboardingStepKey }) {
@@ -27,15 +28,18 @@ export function OnboardingSteps({ current }: { current: OnboardingStepKey }) {
                         : "border-2 border-slate-300 bg-white text-slate-600"
                   }`}
                 >
-                  {index + 1}
+                  {isDone ? <CheckIcon className="size-4" strokeWidth={3} /> : index + 1}
                 </span>
                 {/* Only the current label fits on small screens. */}
                 <span
                   className={`absolute top-full left-1/2 mt-2 -translate-x-1/2 text-sm whitespace-nowrap ${
-                    isCurrent ? "font-semibold text-brand-700" : "hidden text-slate-500 sm:block"
+                    isCurrent ? "font-semibold text-brand-700" : "text-slate-500"
                   }`}
                 >
-                  {step.label}
+                  <span className={isCurrent ? undefined : "max-sm:sr-only"}>
+                    {step.label}
+                    {isDone && <span className="sr-only"> (completed)</span>}
+                  </span>
                 </span>
               </span>
               {!isLast && (
