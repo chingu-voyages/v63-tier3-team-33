@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/session";
 import { getBranding, getOrganisation } from "@/lib/onboarding/data";
 import { BRAND_NAME_MAX_LENGTH, DEFAULT_BRANDING } from "@/lib/onboarding/branding-rules";
+import { ONBOARDING_STEPS } from "@/lib/onboarding/rules";
 import { PaintbrushIcon } from "@/app/(auth)/_components/icons";
 import { OnboardingSteps } from "../_components/onboarding-steps";
 import { StepCard } from "../_components/step-card";
@@ -31,9 +33,11 @@ export default function BrandCustomizationPage() {
 async function Content() {
   const user = await requireUser("manager", "admin");
   const [organisation, branding] = await Promise.all([getOrganisation(user.id), getBranding(user.id)]);
+  // Step 2 comes after Step 1: with no organisation saved, send them back to Step 1.
+  if (!organisation) redirect(ONBOARDING_STEPS[0].path);
   const defaults = branding ?? {
     ...DEFAULT_BRANDING,
-    brandName: (organisation?.name ?? "").slice(0, BRAND_NAME_MAX_LENGTH),
+    brandName: organisation.name.slice(0, BRAND_NAME_MAX_LENGTH),
     logoUrl: null,
   };
   return <BrandingForm defaults={defaults} />;
