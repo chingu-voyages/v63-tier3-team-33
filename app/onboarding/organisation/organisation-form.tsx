@@ -1,41 +1,17 @@
 "use client";
 
-import Link from "next/link";
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState, useState } from "react";
 import { submitOrganisation, type OrganisationSetupState } from "./actions";
 import { FieldError, FormAlert } from "@/app/(auth)/_components/form";
-import { ArrowLeftIcon, ArrowRightIcon, BuildingIcon, ChevronDownIcon, LinkIcon } from "@/app/(auth)/_components/icons";
+import { BuildingIcon, ChevronDownIcon, LinkIcon } from "@/app/(auth)/_components/icons";
+import { Label, controlClass, describedBy } from "../_components/form-controls";
+import { StepNav } from "../_components/step-nav";
 import {
   ABOUT_MAX_LENGTH,
   ORGANISATION_NAME_MAX_LENGTH,
   ORGANISATION_TYPES,
   type OrganisationInput,
 } from "@/lib/onboarding/rules";
-
-const controlClass =
-  "block w-full rounded-xl border border-slate-200 bg-white text-sm text-slate-900 shadow-xs transition-colors " +
-  "placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15 " +
-  "aria-invalid:border-red-400 aria-invalid:focus:ring-red-500/15";
-
-function Label({ htmlFor, required, children }: { htmlFor: string; required?: boolean; children: ReactNode }) {
-  return (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-semibold text-slate-800">
-      {children}
-      {required ? (
-        <span aria-hidden="true" className="text-red-500">
-          {" "}
-          *
-        </span>
-      ) : (
-        <span className="font-normal text-slate-400"> (Optional)</span>
-      )}
-    </label>
-  );
-}
-
-function describedBy(...ids: (string | false | undefined)[]) {
-  return ids.filter(Boolean).join(" ") || undefined;
-}
 
 export function OrganisationForm({ saved }: { saved: OrganisationInput | null }) {
   const [state, formAction, pending] = useActionState<OrganisationSetupState, FormData>(submitOrganisation, {
@@ -140,23 +116,12 @@ export function OrganisationForm({ saved }: { saved: OrganisationInput | null })
         </div>
       </div>
 
-      <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <Link
-          href="/dashboard"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border-2 border-brand-600 px-5 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-        >
-          <ArrowLeftIcon />
-          Back to Dashboard
-        </Link>
-        <button
-          type="submit"
-          disabled={pending}
-          className="group inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-[0_10px_15px_-3px_rgb(124_58_237/0.3),0_4px_6px_-4px_rgb(124_58_237/0.3)] transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {pending ? "Saving…" : "Next: Customize Your Brand"}
-          {!pending && <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />}
-        </button>
-      </div>
+      <StepNav
+        backHref="/dashboard"
+        backLabel="Back to Dashboard"
+        nextLabel="Next: Customize Your Brand"
+        pending={pending}
+      />
     </form>
   );
 }
