@@ -1,0 +1,42 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Icon } from "./icon";
+
+const navigation = [
+  { href: "/dashboard", label: "Dashboard", icon: "home" },
+  { href: "/events", label: "Events", icon: "events" },
+] as const;
+
+export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+
+  return (
+    <nav aria-label="Main navigation" className="mt-8 space-y-1">
+      {navigation.map((item) => {
+        const active =
+          item.href === "/dashboard"
+            ? pathname === item.href
+            : pathname.startsWith(item.href);
+
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={`flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+              active
+                ? "bg-brand-600 text-white shadow-sm shadow-brand-600/25"
+                : "text-white/70 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            <Icon name={item.icon} />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
