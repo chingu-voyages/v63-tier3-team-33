@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon } from "./icon";
+import { Icon } from "../ui/icon";
 
 const navigation = [
   { href: "/dashboard", label: "Dashboard", icon: "home" },

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Icon } from "./icon";
+import { Icon } from "../ui/icon";
 import { SidebarLogo } from "./sidebar-logo";
 import { SidebarNavigation } from "./sidebar-navigation";
 

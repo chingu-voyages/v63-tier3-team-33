@@ -1,27 +1,45 @@
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/session";
+import { Icon } from "@/app/_components/ui/icon";
+import { WorkspaceHeader } from "@/app/_components/workspace-header";
+import { EventCreationDialog } from "./_components/event-creation/creation-dialog";
 
 export const metadata = { title: "Events" };
 
 export default function EventsPage() {
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-10 md:px-8">
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <>
+      <Suspense fallback={<p className="text-sm text-primary-light/75">Loading…</p>}>
         <Content />
       </Suspense>
-    </main>
+    </>
   );
 }
 
 async function Content() {
-  await requireUser();
+  const user = await requireUser();
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-slate-900">Events</h1>
-      <p className="mt-2 text-sm text-slate-600">
-        Your events will appear here.
-      </p>
+      <WorkspaceHeader fullName={user.fullName} />
+      <main className="w-full px-4 py-6 md:px-8 md:py-8">
+        <section className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-brand-100 bg-brand-50 text-brand-600">
+              <Icon name="events" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold tracking-tight text-primary">
+                Events
+              </h2>
+              <p className="mt-0.5 text-sm text-primary-light/75">
+                Create, manage and track all your events in one place.
+              </p>
+            </div>
+          </div>
+          <EventCreationDialog />
+        </section>
+      </main>
     </>
   );
 }
