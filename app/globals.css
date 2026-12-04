@@ -14,6 +14,14 @@
 
 /* EventPlanner brand palette: use `bg-brand-600`, `text-brand-700`, etc. */
 @theme {
+  --color-primary: #0f172a;
+  --color-primary-light: #334155;
+  --color-secondary: #ffffff;
+  --color-line: #f1f5f9;
+  --color-line-strong: #e2e8f0;
+  --color-sidebar: #19153b;
+  --color-sidebar-stroke: #272152;
+
   --color-brand-50: #f5f3ff;
   --color-brand-100: #ede9fe;
   --color-brand-200: #ddd6fe;

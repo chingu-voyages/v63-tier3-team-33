@@ -100,11 +100,3 @@ export function FormAlert({ tone = "error", children }: { tone?: "error" | "succ
   );
 }
 
-/** Small rounded icon tile used in card headers. */
-export function IconBadge({ children }: { children: ReactNode }) {
-  return (
-    <span className="flex size-12 items-center justify-center rounded-2xl border border-brand-100 bg-brand-50 text-brand-600 shadow-xs">
-      {children}
-    </span>
-  );
-}

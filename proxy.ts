@@ -11,5 +11,5 @@ export const config = {
   // itself with requireUser() — the proxy is a first line, not the only one.
   // /reset-password needs the short-lived session created by verifying the
   // reset code; signed-out visitors are sent to /sign-in.
-  matcher: ["/dashboard/:path*", "/onboarding/:path*", "/choose-account-type", "/reset-password"],
+  matcher: ["/dashboard/:path*", "/events/:path*", "/onboarding/:path*", "/choose-account-type", "/reset-password"],
 };
