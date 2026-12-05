@@ -8,8 +8,9 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { AUTH_MESSAGES, homePathFor, isSelfServiceRole } from "@/lib/auth/rules";
+import { AUTH_MESSAGES, isSelfServiceRole } from "@/lib/auth/rules";
 import { safeNextPath } from "@/lib/auth/oauth";
+import { homePathWithProgress } from "@/lib/onboarding/progress";
 
 export type ChooseAccountTypeState = { error?: string };
 
@@ -40,5 +41,5 @@ export async function chooseAccountType(
 
   const role = isSelfServiceRole(profile?.role) ? profile.role : chosen;
   const next = safeNextPath(String(formData.get("next") ?? ""), "");
-  redirect(next || homePathFor(role));
+  redirect(next || (await homePathWithProgress(supabase, data.claims.sub, role)));
 }

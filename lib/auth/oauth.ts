@@ -107,14 +107,19 @@ export type OAuthProfile = { role: string; roleChosen: boolean } | null;
  * - No profile at all: something is wrong (e.g. the migration wasn't run).
  * - A new Google user who hasn't picked a role yet: the account-type screen.
  *   (`next` is carried along so a deep link survives the extra step.)
- * - Everyone else: `next` if given, otherwise their role's home. A returning
- *   user's role is never changed here.
+ * - Everyone else: `next` if given, otherwise `homePath` (the caller's own choice,
+ *   such as an Organizer's next onboarding step), otherwise their role's home.
+ *   A returning user's role is never changed here.
  */
-export function postOAuthPath(profile: OAuthProfile, next: string | null | undefined): string {
+export function postOAuthPath(
+  profile: OAuthProfile,
+  next: string | null | undefined,
+  homePath?: string,
+): string {
   if (!profile || !isRole(profile.role)) return "/sign-in";
   if (!profile.roleChosen) {
     const target = safeNextPath(next, "");
     return target ? `/choose-account-type?next=${encodeURIComponent(target)}` : "/choose-account-type";
   }
-  return safeNextPath(next, homePathFor(profile.role as Role));
+  return safeNextPath(next, homePath ?? homePathFor(profile.role as Role));
 }

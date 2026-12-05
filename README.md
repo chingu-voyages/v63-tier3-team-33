@@ -87,6 +87,7 @@ application test suite or development server.
 - [Team agreement](./docs/team_agreement.md)
 - [Decision log](./docs/team_decision_log.md)
 - [Auth setup (Supabase + Brevo)](./docs/auth_setup.md)
+- [Onboarding setup (organisation and branding)](./docs/onboarding_setup.md)
 - [Meeting templates](./docs)
 
 ## Our Team

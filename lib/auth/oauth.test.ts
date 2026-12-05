@@ -107,6 +107,11 @@ describe("postOAuthPath", () => {
     assert.equal(postOAuthPath({ role: "guest", roleChosen: true }, "//evil.example"), "/dashboard");
   });
 
+  it("uses the caller's home path (an Organizer's next onboarding step) when there's no next path", () => {
+    assert.equal(postOAuthPath({ role: "manager", roleChosen: true }, null, "/onboarding/brand"), "/onboarding/brand");
+    assert.equal(postOAuthPath({ role: "manager", roleChosen: true }, "/dashboard", "/onboarding/brand"), "/dashboard");
+  });
+
   it("sends a new Google user to pick an account type first", () => {
     assert.equal(postOAuthPath({ role: "guest", roleChosen: false }, null), "/choose-account-type");
   });
