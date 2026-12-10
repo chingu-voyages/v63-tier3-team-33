@@ -9,7 +9,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { clearPendingVerification, setPendingVerification } from "@/lib/auth/pending-verification";
-import { AUTH_MESSAGES, authErrorMessage, hasErrors, homePathFor, isRole } from "@/lib/auth/rules";
+import { AUTH_MESSAGES, authErrorMessage, hasErrors, isRole } from "@/lib/auth/rules";
 import {
   accountTypeMismatch,
   isDemoVisitor,
@@ -17,6 +17,7 @@ import {
   validateSignIn,
   type SignInErrors,
 } from "@/lib/auth/signin";
+import { homePathWithProgress } from "@/lib/onboarding/progress";
 
 export type SignInState = {
   message?: string;
@@ -77,7 +78,7 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     return { errors: { accountType: mismatch }, values };
   }
 
-  redirect(homePathFor(role));
+  redirect(await homePathWithProgress(supabase, data.user.id, role));
 }
 
 // --- Sign out ---------------------------------------------------------------
@@ -109,7 +110,9 @@ export async function continueAsGuest(): Promise<void> {
       .select("role")
       .eq("id", data.claims.sub)
       .maybeSingle<{ role: string }>();
-    if (profile && isRole(profile.role)) redirect(homePathFor(profile.role));
+    if (profile && isRole(profile.role)) {
+      redirect(await homePathWithProgress(supabase, data.claims.sub, profile.role));
+    }
   }
   redirect("/demo");
 }

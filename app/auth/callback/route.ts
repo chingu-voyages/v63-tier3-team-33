@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { OAUTH_ERRORS, oauthErrorKey, postOAuthPath, safeNextPath } from "@/lib/auth/oauth";
+import { isRole } from "@/lib/auth/rules";
+import { homePathWithProgress } from "@/lib/onboarding/progress";
 
 /**
  * Where Google (via Supabase) sends the user back after sign-in.
@@ -42,10 +44,13 @@ export async function GET(request: NextRequest) {
     .eq("id", data.user.id)
     .maybeSingle<{ role: string; role_chosen: boolean }>();
 
-  const path = postOAuthPath(
-    profile ? { role: profile.role, roleChosen: profile.role_chosen } : null,
-    safeNextPath(next, ""),
-  );
+  const oauthProfile = profile ? { role: profile.role, roleChosen: profile.role_chosen } : null;
+  // An Organizer resumes at their next unfinished onboarding step. Only a user with a chosen role has one.
+  const homePath =
+    oauthProfile?.roleChosen && isRole(oauthProfile.role)
+      ? await homePathWithProgress(supabase, data.user.id, oauthProfile.role)
+      : undefined;
+  const path = postOAuthPath(oauthProfile, safeNextPath(next, ""), homePath);
   return NextResponse.redirect(new URL(path, origin));
 }
 

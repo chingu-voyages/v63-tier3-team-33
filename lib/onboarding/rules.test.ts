@@ -5,6 +5,7 @@ import {
   ORGANISATION_MESSAGES,
   ORGANISATION_NAME_MAX_LENGTH,
   isValidWebsite,
+  nextOnboardingPath,
   normaliseWebsite,
   readOrganisationForm,
   validateOrganisation,
@@ -97,5 +98,20 @@ describe("readOrganisationForm", () => {
       website: "https://acme.com",
       about: "",
     });
+  });
+});
+
+describe("nextOnboardingPath", () => {
+  it("starts at Organisation Setup until it's saved, whatever the branding says", () => {
+    assert.equal(nextOnboardingPath({ organisationSaved: false, brandingSaved: false }), "/onboarding/organisation");
+    assert.equal(nextOnboardingPath({ organisationSaved: false, brandingSaved: true }), "/onboarding/organisation");
+  });
+
+  it("moves to Brand Customization once the organisation is saved", () => {
+    assert.equal(nextOnboardingPath({ organisationSaved: true, brandingSaved: false }), "/onboarding/brand");
+  });
+
+  it("moves on to Event Settings once branding is saved too", () => {
+    assert.equal(nextOnboardingPath({ organisationSaved: true, brandingSaved: true }), "/onboarding/event-settings");
   });
 });
