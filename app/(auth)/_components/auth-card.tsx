@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { IconBadge } from "./form";
+import { IconBadge } from "@/app/_components/ui/icon-badge";
 
 type Props = {
   icon: ReactNode;
