@@ -38,13 +38,15 @@ export async function GET(request: NextRequest) {
 
   // 4. Where to? Read the role from `profiles`, never from the token (users
   //    can edit their own metadata, so it can't be trusted for access).
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("role, role_chosen")
     .eq("id", data.user.id)
     .maybeSingle<{ role: string; role_chosen: boolean }>();
 
-  const oauthProfile = profile ? { role: profile.role, roleChosen: profile.role_chosen } : null;
+  if (profileError) return failure(origin, "failed");
+  if (!profile || !isRole(profile.role)) return failure(origin, "accountBlocked");
+  const oauthProfile = { role: profile.role, roleChosen: profile.role_chosen };
   // An Organizer resumes at their next unfinished onboarding step. Only a user with a chosen role has one.
   const homePath =
     oauthProfile?.roleChosen && isRole(oauthProfile.role)
