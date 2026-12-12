@@ -16,6 +16,11 @@ Supabase validates Google's response, creates or links the user
    └─ ?error=… ──► /sign-in?oauth_error=<key> with a friendly message
 ```
 
+New Google users choose an account type and accept the Terms of Service and
+Privacy Policy before continuing. As with email sign-up, their optional
+marketing preference and acceptance timestamp are stored in user metadata.
+Returning users retain their existing account type and are not asked again.
+
 ## One-time setup
 
 1. **Run the migration** `supabase/migrations/20261128000000_google_profiles.sql`

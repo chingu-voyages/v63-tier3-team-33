@@ -13,7 +13,15 @@ const ACCOUNT_OPTIONS: { value: SelfServiceRole; title: string; description: str
   { value: "guest", title: "Guest", description: "RSVP to events you're invited to", icon: <UsersIcon /> },
 ];
 
-export function AccountTypePicker({ defaultValue = "manager", error }: { defaultValue?: string; error?: string }) {
+export function AccountTypePicker({
+  defaultValue = "manager",
+  error,
+  titles,
+}: {
+  defaultValue?: string;
+  error?: string;
+  titles?: Record<SelfServiceRole, string>;
+}) {
   return (
     <fieldset className="space-y-1.5">
       <legend className={`${labelClass} mb-1.5 text-slate-500`}>Select account type</legend>
@@ -41,7 +49,7 @@ export function AccountTypePicker({ defaultValue = "manager", error }: { default
               {option.icon}
             </span>
             <span className="min-w-0">
-              <span className="block text-sm font-bold text-slate-900">{option.title}</span>
+              <span className="block text-sm font-bold text-slate-900">{titles?.[option.value] ?? option.title}</span>
               <span className="block text-[11px] text-slate-500">{option.description}</span>
             </span>
           </label>

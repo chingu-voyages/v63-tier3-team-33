@@ -8,9 +8,18 @@
  */
 
 // The ".ts" extension lets Node run the unit tests directly (see rules.test.ts).
-import { homePathFor, isRole, type Role } from "./rules.ts";
+import { homePathFor, isRole, isSelfServiceRole, type Role } from "./rules.ts";
 
 export const OAUTH_PROVIDER = "google";
+
+export function validateGoogleAccountChoice(accountType: string, acceptedTerms: boolean): {
+  error?: string;
+  termsError?: string;
+} {
+  if (!isSelfServiceRole(accountType)) return { error: "Choose an account type." };
+  if (!acceptedTerms) return { termsError: "Please agree to the Terms of Service and Privacy Policy." };
+  return {};
+}
 
 // --- Safe redirects ---------------------------------------------------------
 
