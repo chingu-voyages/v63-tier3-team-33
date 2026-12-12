@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { signIn, type SignInState } from "../sign-in-actions";
 import { Field, FormAlert, PrimaryButton } from "../_components/form";
 import { MailIcon } from "../_components/icons";
@@ -36,6 +37,11 @@ export function SignInForm() {
         autoComplete="current-password"
         error={errors.password}
       />
+      <div className="text-right">
+        <Link href="/forgot-password" className="text-sm font-semibold text-brand-600 hover:underline">
+          Forgot password?
+        </Link>
+      </div>
       <div className="pt-2">
         <PrimaryButton pending={pending} pendingLabel="Signing in…">
           Sign In

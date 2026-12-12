@@ -94,7 +94,7 @@ export async function resendResetCode(): Promise<ResendResetState> {
   if (error) return { error: authErrorMessage(error) };
 
   await setPendingVerification(pending.email, "recovery");
-  return { notice: "A new code is on its way. Older codes no longer work.", sentAt: Date.now() };
+  return { notice: RESET_MESSAGES.codeSent, sentAt: Date.now() };
 }
 
 // --- AC4/AC5: set the new password ------------------------------------------
