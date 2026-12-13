@@ -3,7 +3,10 @@
 import { useActionState, useState } from "react";
 import { analyzeEvent, type AnalysisState } from "./analysis-action";
 import type { AnalysisInput, MetricField } from "@/lib/analysis/rules";
+import type { SavedAnalysis } from "@/lib/analysis/data";
+import type { EventRecord } from "@/lib/events/data";
 import { CURRENCIES } from "@/lib/onboarding/event-settings-rules";
+import { EventReport } from "./event-report";
 
 const fields: { name: MetricField; label: string; step?: string }[] = [
   { name: "attendance", label: "Actual attendance" },
@@ -26,9 +29,13 @@ const initial: AnalysisInput = {
 };
 const inputClass = "mt-1 w-full rounded-lg border border-line-strong px-3 py-2 text-primary";
 
-export function AnalysisForm({ eventId }: { eventId: string }) {
+export function AnalysisForm({ event, initialReport }: {
+  event: Pick<EventRecord, "id" | "name" | "event_date" | "event_time" | "location">;
+  initialReport: SavedAnalysis | null;
+}) {
   const [values, setValues] = useState(initial);
-  const [state, action, pending] = useActionState<AnalysisState, FormData>(analyzeEvent.bind(null, eventId), {});
+  const [state, action, pending] = useActionState<AnalysisState, FormData>(analyzeEvent.bind(null, event.id), {});
+  const currentReport = state.saved ?? initialReport;
   const set = (name: keyof AnalysisInput, value: string | boolean) => setValues((current) => ({ ...current, [name]: value }));
   const metric = ({ name, label, step }: (typeof fields)[number]) => (
     <label key={name} className="block text-sm font-medium text-primary">
@@ -39,9 +46,14 @@ export function AnalysisForm({ eventId }: { eventId: string }) {
     </label>
   );
   return (
+    <>
+    <div aria-live="polite">
+      {currentReport ? <EventReport event={event} analysis={currentReport} /> :
+        <p className="text-sm text-primary-light">No post-event report yet. Generate one below.</p>}
+    </div>
     <section className="space-y-4 rounded-2xl border border-line-strong bg-white p-5 shadow-sm sm:p-8">
       <h2 className="text-xl font-bold text-primary">Post-event AI analysis</h2>
-      <p className="text-sm text-primary-light">After the event ends, enter its actual end time and any available totals. Results are not saved.</p>
+      <p className="text-sm text-primary-light">After the event ends, enter its actual end time and any available totals. Your report and submitted metrics are saved. Generating a new report replaces the previous report.</p>
       <p className="text-sm text-primary-light">Only the numbers below and expected attendance, if set, are sent to Google Gemini. Google may use free-tier submissions to improve its products, and human reviewers may process them. Do not enter sensitive, personal or confidential data.</p>
       <form action={action} className="space-y-5">
         <label className="block text-sm font-medium text-primary">
@@ -89,23 +101,7 @@ export function AnalysisForm({ eventId }: { eventId: string }) {
         {pending && <p role="status" className="text-sm text-primary-light">Generating analysis, please wait...</p>}
         {state.message && <p role="alert" className="text-sm text-red-700">{state.message}</p>}
       </form>
-      {state.report && !pending && <div className="space-y-4" aria-live="polite">
-        <h3 className="font-semibold text-primary">Most recent analysis</h3>
-        <p className="text-sm text-primary-light">AI-generated insights can be inaccurate. Check them against your records.</p>
-        {([
-          ["Overall performance", state.report.summary],
-          ["Strengths", state.report.strengths],
-          ["Areas for improvement", state.report.improvements],
-          ["Attendance", state.report.attendance],
-          ["Revenue", state.report.revenue],
-          ["Audience engagement", state.report.engagement],
-        ] as const).map(([title, text]) => (
-          <section key={title}>
-            <h4 className="font-semibold text-primary">{title}</h4>
-            <p className="whitespace-pre-wrap text-sm text-primary-light">{text}</p>
-          </section>
-        ))}
-      </div>}
     </section>
+    </>
   );
 }
