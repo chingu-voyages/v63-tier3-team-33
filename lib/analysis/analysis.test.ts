@@ -15,6 +15,7 @@ function form() {
   data.set("capacity", "120");
   data.set("ticketsSold", "90");
   data.set("revenue", "1234.50");
+  data.set("engagedAttendees", "50");
   data.set("currency", "USD");
   data.set("age18to24", "20");
   return data;
@@ -26,7 +27,7 @@ describe("post-event analysis validation", () => {
     assert.deepEqual(errors, {});
     assert.deepEqual(metrics, {
       attendance: 80, capacity: 120, ticketsSold: 90, revenue: 1234.5,
-      currency: "USD", age18to24: 20, expectedAttendance: 100,
+      currency: "USD", engagedAttendees: 50, age18to24: 20, expectedAttendance: 100,
     });
   });
 
@@ -49,6 +50,13 @@ describe("post-event analysis validation", () => {
     assert.ok(bad.attendance && bad.capacity && bad.revenue && bad.currency);
     const counts = { ...readAnalysisForm(form()), attendance: "19" };
     assert.ok(validateAnalysis(counts, event, now).errors.metrics);
+  });
+
+  it("accepts zero or missing engagement and rejects counts greater than attendance", () => {
+    const input = readAnalysisForm(form());
+    assert.equal(validateAnalysis({ ...input, engagedAttendees: "0" }, event, now).metrics.engagedAttendees, 0);
+    assert.equal(validateAnalysis({ ...input, engagedAttendees: "" }, event, now).metrics.engagedAttendees, undefined);
+    assert.ok(validateAnalysis({ ...input, engagedAttendees: "81" }, event, now).errors.engagedAttendees);
   });
 });
 
