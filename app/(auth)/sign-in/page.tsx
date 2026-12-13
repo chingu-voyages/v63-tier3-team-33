@@ -24,7 +24,7 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
       >
         <div className="space-y-5">
           <Suspense fallback={null}>
-            <OAuthError searchParams={searchParams} />
+            <SignInNotices searchParams={searchParams} />
           </Suspense>
           <GoogleButton />
           <SignInForm />
@@ -40,7 +40,14 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   );
 }
 
-async function OAuthError({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
-  const { oauth_error } = await searchParams;
-  return <FormAlert>{oauthErrorMessage(typeof oauth_error === "string" ? oauth_error : undefined)}</FormAlert>;
+async function SignInNotices({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
+  const { oauth_error, reset } = await searchParams;
+  return (
+    <>
+      <FormAlert>{oauthErrorMessage(typeof oauth_error === "string" ? oauth_error : undefined)}</FormAlert>
+      {reset === "1" && (
+        <FormAlert tone="success">Your password has been reset. Sign in with your new password.</FormAlert>
+      )}
+    </>
+  );
 }
