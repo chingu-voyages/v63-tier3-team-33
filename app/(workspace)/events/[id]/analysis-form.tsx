@@ -89,9 +89,22 @@ export function AnalysisForm({ eventId }: { eventId: string }) {
         {pending && <p role="status" className="text-sm text-primary-light">Generating analysis, please wait...</p>}
         {state.message && <p role="alert" className="text-sm text-red-700">{state.message}</p>}
       </form>
-      {state.text && !pending && <div className="space-y-2" aria-live="polite">
+      {state.report && !pending && <div className="space-y-4" aria-live="polite">
         <h3 className="font-semibold text-primary">Most recent analysis</h3>
-        <p className="whitespace-pre-wrap text-sm text-primary-light">{state.text}</p>
+        <p className="text-sm text-primary-light">AI-generated insights can be inaccurate. Check them against your records.</p>
+        {([
+          ["Overall performance", state.report.summary],
+          ["Strengths", state.report.strengths],
+          ["Areas for improvement", state.report.improvements],
+          ["Attendance", state.report.attendance],
+          ["Revenue", state.report.revenue],
+          ["Audience engagement", state.report.engagement],
+        ] as const).map(([title, text]) => (
+          <section key={title}>
+            <h4 className="font-semibold text-primary">{title}</h4>
+            <p className="whitespace-pre-wrap text-sm text-primary-light">{text}</p>
+          </section>
+        ))}
       </div>}
     </section>
   );
