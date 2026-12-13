@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthCard } from "../_components/auth-card";
 import { BrandPanel } from "../_components/brand-panel";
+import { GoogleButton } from "../_components/google-button";
 import { UserPlusIcon } from "../_components/icons";
 import { Logo } from "../_components/logo";
 import { SignUpForm } from "./sign-up-form";
@@ -25,7 +26,10 @@ export default function SignUpPage() {
           title="Create your Account"
           subtitle="Choose your primary role and fill in your details to get started"
         >
-          <SignUpForm />
+          <div className="space-y-5">
+            <GoogleButton />
+            <SignUpForm />
+          </div>
           <p className="mt-6 text-center text-sm text-slate-500">
             Already have an account?{" "}
             <Link href="/sign-in" className="font-bold text-brand-600 hover:underline">

@@ -1,7 +1,19 @@
 // Run with `npm test`. See rules.test.ts for how the runner is set up.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { OAUTH_ERRORS, oauthErrorKey, oauthErrorMessage, postOAuthPath, safeNextPath } from "./oauth.ts";
+import { OAUTH_ERRORS, oauthErrorKey, oauthErrorMessage, postOAuthPath, safeNextPath, validateGoogleAccountChoice } from "./oauth.ts";
+
+describe("validateGoogleAccountChoice", () => {
+  it("requires a self-service account type and agreement to the terms", () => {
+    assert.deepEqual(validateGoogleAccountChoice("", true), { error: "Choose an account type." });
+    assert.deepEqual(validateGoogleAccountChoice("admin", true), { error: "Choose an account type." });
+    assert.deepEqual(validateGoogleAccountChoice("guest", false), {
+      termsError: "Please agree to the Terms of Service and Privacy Policy.",
+    });
+    assert.deepEqual(validateGoogleAccountChoice("guest", true), {});
+    assert.deepEqual(validateGoogleAccountChoice("manager", true), {});
+  });
+});
 
 describe("safeNextPath", () => {
   it("allows plain same-site paths, including query strings", () => {
