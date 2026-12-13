@@ -69,4 +69,35 @@ begin
   end;
 end $$;
 
+select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-000000000004', true);
+do $$
+begin
+  if exists (select 1 from public.event_reports) then
+    raise exception 'Admin can read another organizer report';
+  end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-000000000003', true);
+do $$
+begin
+  if exists (select 1 from public.event_reports) then
+    raise exception 'Guest can read report';
+  end if;
+  begin
+    insert into public.event_reports (event_id, metrics, report)
+    values ('b0000000-0000-0000-0000-000000000003', '{}', '{}');
+    raise exception 'Guest created report';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+reset role;
+delete from public.events where id = 'b0000000-0000-0000-0000-000000000001';
+do $$
+begin
+  if exists (select 1 from public.event_reports) then
+    raise exception 'Deleting an event did not delete its report';
+  end if;
+end $$;
+
 rollback;
