@@ -99,7 +99,7 @@ rejects any anonymous session, in case it is ever turned on.
 ## Not covered here
 
 - **Google sign-in** is SCRUM-12.
-- **Forgot Password** is SCRUM-11 (the link on the page is frontend work).
+- **Forgot Password** is described in `docs/auth_setup.md`.
 - **The sign-in page itself**: account-type selector, Remember Me checkbox,
   Continue as Guest button and the CAPTCHA widget are frontend work calling the
   actions above.
