@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { LOGO_BUCKET, type BrandingInput, type LogoUpload } from "./branding-rules";
 import { runBrandingSave, type BrandingStore, type SaveBrandingResult } from "./branding-save";
+import type { EventSettingsInput } from "./event-settings-rules";
 import type { OrganisationInput } from "./rules";
 
 export type { SaveBrandingResult } from "./branding-save";
@@ -154,4 +155,17 @@ function logoUrlFor(supabase: SupabaseClient, path: string | null): string | nul
 // Details go to the server log only. The person sees a generic message.
 function logFailure(action: string, error: { message: string } | null): void {
   console.error(`[onboarding] Could not ${action}: ${error?.message ?? "unknown error"}`);
+}
+
+export async function getEventSettings(ownerId: string): Promise<EventSettingsInput | null> {
+  void ownerId;
+  return null;
+}
+
+// Placeholder until the event settings columns exist (DB ticket). The real save
+// should also mark all three onboarding steps complete (SCRUM-15 AC10, AC11).
+export async function saveEventSettings(ownerId: string, settings: EventSettingsInput): Promise<{ ok: boolean }> {
+  void ownerId;
+  void settings;
+  return { ok: true };
 }
