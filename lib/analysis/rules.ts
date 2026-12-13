@@ -13,6 +13,18 @@ export type AnalysisMetrics = Partial<Record<MetricField, number>> & {
   expectedAttendance?: number;
 };
 
+export function isAnalysisMetrics(value: unknown): value is AnalysisMetrics {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const entries = Object.entries(value);
+  return entries.every(([key, item]) => {
+    if (key === "currency") return typeof item === "string" && isCurrency(item);
+    if (key !== "expectedAttendance" && !METRIC_FIELDS.some((field) => field === key)) return false;
+    return typeof item === "number" && Number.isFinite(item) && item >= 0 &&
+      (key === "revenue" || Number.isInteger(item));
+  }) && (!entries.some(([key]) => key === "revenue") ||
+    entries.some(([key]) => key === "currency"));
+}
+
 export function readAnalysisForm(form: FormData): AnalysisInput {
   const field = (name: string) => {
     const value = form.get(name);
