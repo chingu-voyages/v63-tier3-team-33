@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { generateAnalysis } from "./gemini.ts";
+import { generateAnalysis, type AnalysisReport } from "./gemini.ts";
 import { readAnalysisForm, validateAnalysis } from "./rules.ts";
 
 const event = { event_date: "2026-01-15", event_time: "18:00:00", expected_attendance: 100 };
@@ -61,23 +61,62 @@ describe("post-event analysis validation", () => {
 });
 
 describe("Gemini analysis", () => {
-  it("sends only supplied aggregates and returns generated text", async () => {
-    let payload: unknown;
+  const report: AnalysisReport = {
+    summary: "Overall performance.",
+    strengths: "Evidence of strengths.",
+    improvements: "Areas for improvement.",
+    attendance: "Attendance assessment.",
+    revenue: "Revenue assessment.",
+    engagement: "Engagement assessment.",
+  };
+  const response = (text: string) => Response.json({
+    candidates: [{ finishReason: "STOP", content: { parts: [{ text }] } }],
+  });
+
+  it("requests and returns all report sections using only supplied aggregates", async () => {
     const request: typeof fetch = async (url, options) => {
       assert.equal(url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent");
       assert.equal(new Headers(options?.headers).get("x-goog-api-key"), "synthetic-key");
       assert.equal(options?.cache, "no-store");
       assert.equal(typeof options?.body, "string");
-      payload = JSON.parse(String(options?.body));
-      return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: "Synthetic analysis." }] } }] });
+      const payload = JSON.parse(String(options?.body));
+      const prompt = payload.contents[0].parts[0].text;
+      assert.match(prompt, /strengths.*improvement.*attendance and revenue.*engagement/i);
+      assert.match(prompt, /only the supplied data/i);
+      assert.deepEqual(JSON.parse(prompt.split("\n").at(-1)), {
+        attendance: 80, capacity: 120, ticketsSold: 90, revenue: 1234.5,
+        currency: "USD", engagedAttendees: 50, age18to24: 20, expectedAttendance: 100,
+      });
+      assert.equal(payload.generationConfig.responseMimeType, "application/json");
+      assert.deepEqual(payload.generationConfig.responseJsonSchema.required,
+        ["summary", "strengths", "improvements", "attendance", "revenue", "engagement"]);
+      assert.ok(!JSON.stringify(payload).includes("2026-01-15"));
+      return response(JSON.stringify(report));
     };
     const metrics = validateAnalysis(readAnalysisForm(form()), event, now).metrics;
-    assert.deepEqual(await generateAnalysis(metrics, "synthetic-key", request), { ok: true, text: "Synthetic analysis." });
-    const serialized = JSON.stringify(payload);
-    for (const item of ['"attendance":80', '"ticketsSold":90', '"capacity":120', '"revenue":1234.5', '"age18to24":20']) {
-      assert.ok(serialized.includes(item.replaceAll('"', '\\"')), item);
+    assert.deepEqual(await generateAnalysis(metrics, "synthetic-key", request), { ok: true, report });
+  });
+
+  it("reports missing metrics without treating zero values as missing", async () => {
+    const request: typeof fetch = async () => response(JSON.stringify(report));
+    assert.deepEqual(await generateAnalysis({ ticketsSold: 5 }, "synthetic", request), {
+      ok: true,
+      report: {
+        ...report,
+        attendance: "Actual attendance was not provided.",
+        revenue: "Revenue data was not provided.",
+        engagement: "Engagement data was not provided.",
+      },
+    });
+    assert.deepEqual(await generateAnalysis({ attendance: 0, revenue: 0, engagedAttendees: 0 }, "synthetic", request), {
+      ok: true, report,
+    });
+  });
+
+  it("rejects malformed or incomplete reports", async () => {
+    for (const text of ["not json", JSON.stringify({ ...report, revenue: "" }), JSON.stringify({ summary: "Only a summary" })]) {
+      assert.deepEqual(await generateAnalysis({}, "synthetic", async () => response(text)), { ok: false, reason: "empty" });
     }
-    assert.ok(!serialized.includes("2026-01-15"));
   });
 
   it("handles configuration, rate limits, malformed responses and network errors", async () => {
