@@ -1,0 +1,48 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth/session";
+import { getEvent } from "@/lib/events/data";
+import { WorkspaceHeader } from "@/app/_components/workspace-header";
+
+export const metadata = { title: "Event details" };
+
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> };
+
+export default function EventDetailsPage(props: Props) {
+  return <Suspense fallback={<p className="p-6">Loading...</p>}><Content {...props} /></Suspense>;
+}
+
+async function Content({ params, searchParams }: Props) {
+  const user = await requireUser("manager", "admin");
+  const { id } = await params;
+  const event = await getEvent(user.id, id);
+  if (!event) notFound();
+  const { saved } = await searchParams;
+  return (
+    <>
+      <WorkspaceHeader fullName={user.fullName} />
+      <main className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 md:px-8">
+        <Link href="/dashboard" className="text-sm font-medium text-brand-700 hover:underline">← Back to dashboard</Link>
+        {(saved === "created" || saved === "updated") && (
+          <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+            Event {saved === "created" ? "created" : "updated"} successfully.
+          </p>
+        )}
+        <section className="space-y-6 rounded-2xl border border-line-strong bg-white p-5 shadow-sm sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <h2 className="text-2xl font-bold text-primary">{event.name}</h2>
+            <Link href={`/events/${event.id}/edit`} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Edit event</Link>
+          </div>
+          <dl className="grid gap-5 text-sm sm:grid-cols-2">
+            <div><dt className="font-semibold text-primary">Date</dt><dd className="mt-1 text-primary-light">{event.event_date}</dd></div>
+            <div><dt className="font-semibold text-primary">Time</dt><dd className="mt-1 text-primary-light">{event.event_time.slice(0, 5)}</dd></div>
+            <div><dt className="font-semibold text-primary">Location</dt><dd className="mt-1 text-primary-light">{event.location}</dd></div>
+            <div><dt className="font-semibold text-primary">Expected attendance</dt><dd className="mt-1 text-primary-light">{event.expected_attendance ?? "Not specified"}</dd></div>
+            <div className="sm:col-span-2"><dt className="font-semibold text-primary">Description</dt><dd className="mt-1 whitespace-pre-wrap text-primary-light">{event.description || "No description provided."}</dd></div>
+          </dl>
+        </section>
+      </main>
+    </>
+  );
+}
