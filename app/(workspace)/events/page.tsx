@@ -39,9 +39,9 @@ async function Content() {
               </p>
             </div>
           </div>
-          <CreateEventLink />
+          <CreateEventLink fromEvents />
         </section>
-        <EventList events={events} />
+        <EventList events={events} fromEvents />
       </main>
     </>
   );

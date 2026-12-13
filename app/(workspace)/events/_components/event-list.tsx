@@ -2,22 +2,22 @@ import Link from "next/link";
 import type { EventRecord } from "@/lib/events/data";
 import { Icon } from "@/app/_components/ui/icon";
 
-export function CreateEventLink() {
+export function CreateEventLink({ fromEvents = false }: { fromEvents?: boolean }) {
   return (
-    <Link href="/events/new" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
+    <Link href={fromEvents ? "/events/new?from=events" : "/events/new"} className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
       <Icon name="plus" className="size-4" /> Create event
     </Link>
   );
 }
 
-export function EventList({ events }: { events: EventRecord[] }) {
+export function EventList({ events, fromEvents = false }: { events: EventRecord[]; fromEvents?: boolean }) {
   if (!events.length) {
     return (
       <div className="rounded-2xl border border-line-strong bg-white px-6 py-12 text-center shadow-sm">
         <div className="mx-auto grid size-12 place-items-center rounded-xl bg-brand-50 text-brand-600"><Icon name="events" /></div>
         <h3 className="mt-4 text-lg font-semibold text-primary">No events yet</h3>
         <p className="mx-auto mt-2 max-w-sm text-sm text-primary-light/75">You haven&apos;t created any events. Get started by creating your first event.</p>
-        <div className="mt-5"><CreateEventLink /></div>
+        <div className="mt-5"><CreateEventLink fromEvents={fromEvents} /></div>
       </div>
     );
   }

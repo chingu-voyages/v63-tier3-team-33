@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { FieldError, FormAlert } from "@/app/(auth)/_components/form";
 import { controlClass, Label } from "@/app/onboarding/_components/form-controls";
 import { EMPTY_EVENT, type EventInput } from "@/lib/events/rules";
@@ -15,9 +15,10 @@ const fields = [
   { name: "attendance", label: "Expected attendance", type: "number", placeholder: "e.g. 100", required: false },
 ] as const;
 
-export function EventForm({ initial = EMPTY_EVENT, id }: { initial?: EventInput; id?: string }) {
+export function EventForm({ initial = EMPTY_EVENT, id, cancelHref = "/dashboard" }: { initial?: EventInput; id?: string; cancelHref?: string }) {
   const [values, setValues] = useState(initial);
   const [state, action, pending] = useActionState(submitEvent.bind(null, id ?? null), {});
+  const formRef = useRef<HTMLFormElement>(null);
   const dirty = Object.keys(initial).some((key) => values[key as keyof EventInput] !== initial[key as keyof EventInput]);
 
   useEffect(() => {
@@ -29,21 +30,30 @@ export function EventForm({ initial = EMPTY_EVENT, id }: { initial?: EventInput;
       const target = event.target;
       if (!(target instanceof Element)) return;
       const link = target.closest("a[href]");
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0 || link?.getAttribute("target") === "_blank") return;
       if (link && !window.confirm("Discard your unsaved changes?")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+    function confirmOtherSubmit(event: SubmitEvent) {
+      if (event.target !== formRef.current && !window.confirm("Discard your unsaved changes?")) {
         event.preventDefault();
         event.stopPropagation();
       }
     }
     window.addEventListener("beforeunload", beforeUnload);
     document.addEventListener("click", confirmNavigation, true);
+    document.addEventListener("submit", confirmOtherSubmit, true);
     return () => {
       window.removeEventListener("beforeunload", beforeUnload);
       document.removeEventListener("click", confirmNavigation, true);
+      document.removeEventListener("submit", confirmOtherSubmit, true);
     };
   }, [dirty]);
 
   return (
-    <form action={action} noValidate className="space-y-5 rounded-2xl border border-line-strong bg-white p-5 shadow-sm sm:p-8">
+    <form ref={formRef} action={action} noValidate className="space-y-5 rounded-2xl border border-line-strong bg-white p-5 shadow-sm sm:p-8">
       <FormAlert>{state.message}</FormAlert>
       <div className="grid gap-5 sm:grid-cols-2">
         {fields.map((field) => {
@@ -82,7 +92,7 @@ export function EventForm({ initial = EMPTY_EVENT, id }: { initial?: EventInput;
         </div>
       </div>
       <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-5">
-        <Link href={id ? `/events/${id}` : "/dashboard"} className="rounded-xl border border-line-strong px-5 py-2.5 text-sm font-medium text-primary hover:bg-slate-50">Cancel</Link>
+        <Link href={id ? `/events/${id}` : cancelHref} className="rounded-xl border border-line-strong px-5 py-2.5 text-sm font-medium text-primary hover:bg-slate-50">Cancel</Link>
         <button disabled={pending} className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
           {pending ? "Saving..." : id ? "Save changes" : "Create event"}
         </button>

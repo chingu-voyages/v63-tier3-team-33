@@ -5,12 +5,13 @@ import { EventForm } from "../_components/event-form";
 
 export const metadata = { title: "Create event" };
 
-export default function NewEventPage() {
-  return <Suspense fallback={<p className="p-6">Loading...</p>}><Content /></Suspense>;
+export default function NewEventPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
+  return <Suspense fallback={<p className="p-6">Loading...</p>}><Content searchParams={searchParams} /></Suspense>;
 }
 
-async function Content() {
+async function Content({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const user = await requireUser("manager", "admin");
+  const { from } = await searchParams;
   return (
     <>
       <WorkspaceHeader fullName={user.fullName} />
@@ -19,7 +20,7 @@ async function Content() {
           <h2 className="text-2xl font-bold text-primary">Create event</h2>
           <p className="mt-1 text-sm text-primary-light/75">Enter your event details manually.</p>
         </div>
-        <EventForm />
+        <EventForm cancelHref={from === "events" ? "/events" : "/dashboard"} />
       </main>
     </>
   );
