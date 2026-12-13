@@ -5,6 +5,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { FieldError, FormAlert } from "@/app/(auth)/_components/form";
 import { controlClass, Label } from "@/app/onboarding/_components/form-controls";
 import { EMPTY_EVENT, type EventInput } from "@/lib/events/rules";
+import { shouldConfirmHistoryNavigation } from "@/lib/events/navigation";
 import { submitEvent } from "../actions";
 
 const fields = [
@@ -26,31 +27,45 @@ export function EventForm({ initial = EMPTY_EVENT, id, cancelHref = "/dashboard"
     function beforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault();
     }
+    function confirmHistoryNavigation(event: Event) {
+      if (!shouldConfirmHistoryNavigation(event)) return;
+      if (window.confirm("Discard your unsaved changes?")) setValues(initial);
+      else event.preventDefault();
+    }
     function confirmNavigation(event: MouseEvent) {
       const target = event.target;
       if (!(target instanceof Element)) return;
       const link = target.closest("a[href]");
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0 || link?.getAttribute("target") === "_blank") return;
-      if (link && !window.confirm("Discard your unsaved changes?")) {
-        event.preventDefault();
-        event.stopPropagation();
+      if (link) {
+        if (window.confirm("Discard your unsaved changes?")) setValues(initial);
+        else {
+          event.preventDefault();
+          event.stopPropagation();
+        }
       }
     }
     function confirmOtherSubmit(event: SubmitEvent) {
-      if (event.target !== formRef.current && !window.confirm("Discard your unsaved changes?")) {
-        event.preventDefault();
-        event.stopPropagation();
+      if (event.target !== formRef.current) {
+        if (window.confirm("Discard your unsaved changes?")) setValues(initial);
+        else {
+          event.preventDefault();
+          event.stopPropagation();
+        }
       }
     }
     window.addEventListener("beforeunload", beforeUnload);
+    const navigation = "navigation" in window && window.navigation instanceof EventTarget ? window.navigation : null;
+    navigation?.addEventListener("navigate", confirmHistoryNavigation);
     document.addEventListener("click", confirmNavigation, true);
     document.addEventListener("submit", confirmOtherSubmit, true);
     return () => {
       window.removeEventListener("beforeunload", beforeUnload);
+      navigation?.removeEventListener("navigate", confirmHistoryNavigation);
       document.removeEventListener("click", confirmNavigation, true);
       document.removeEventListener("submit", confirmOtherSubmit, true);
     };
-  }, [dirty]);
+  }, [dirty, initial]);
 
   return (
     <form ref={formRef} action={action} noValidate className="space-y-5 rounded-2xl border border-line-strong bg-white p-5 shadow-sm sm:p-8">

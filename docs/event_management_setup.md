@@ -13,3 +13,8 @@ server's UTC date) as upcoming and orders them before past events.
 
 The existing guest dashboard remains unchanged. AI generation, registrations,
 check-in and analytics are not part of this workflow.
+
+Unsaved forms warn on in-app Back and Forward in browsers supporting the
+Navigation API, and use the browser's unload warning for full-page exits.
+Older browsers without the Navigation API cannot warn on in-app history
+navigation.
