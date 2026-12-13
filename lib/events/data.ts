@@ -1,0 +1,65 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { sortEvents, type EventInput } from "./rules";
+
+export type EventRecord = {
+  id: string;
+  name: string;
+  event_date: string;
+  event_time: string;
+  location: string;
+  description: string | null;
+  expected_attendance: number | null;
+};
+
+const columns = "id, name, event_date, event_time, location, description, expected_attendance";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function listEvents(ownerId: string): Promise<EventRecord[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("events").select(columns).eq("owner_id", ownerId);
+  if (error) throw new Error(`Could not load events: ${error.message}`);
+  return sortEvents(data, new Date().toISOString().slice(0, 10));
+}
+
+export async function getEvent(ownerId: string, id: string): Promise<EventRecord | null> {
+  if (!UUID.test(id)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("events").select(columns)
+    .eq("owner_id", ownerId).eq("id", id).maybeSingle<EventRecord>();
+  if (error) throw new Error(`Could not load event: ${error.message}`);
+  return data;
+}
+
+export async function saveEvent(ownerId: string, input: EventInput, id?: string): Promise<string | null> {
+  if (id && !UUID.test(id)) return null;
+  const supabase = await createClient();
+  const values = {
+    name: input.name,
+    event_date: input.date,
+    event_time: input.time,
+    location: input.location,
+    description: input.description || null,
+    expected_attendance: input.attendance ? Number(input.attendance) : null,
+  };
+  const query = id
+    ? supabase.from("events").update(values).eq("id", id).eq("owner_id", ownerId)
+    : supabase.from("events").insert({ ...values, owner_id: ownerId });
+  const { data, error } = await query.select("id").maybeSingle<{ id: string }>();
+  if (error || !data) {
+    console.error(`[events] Could not save event: ${error?.message ?? "event not found"}`);
+    return null;
+  }
+  return data.id;
+}
+
+export function eventInput(event: EventRecord): EventInput {
+  return {
+    name: event.name,
+    date: event.event_date,
+    time: event.event_time.slice(0, 5),
+    location: event.location,
+    description: event.description ?? "",
+    attendance: event.expected_attendance?.toString() ?? "",
+  };
+}
