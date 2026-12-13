@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { getEvent } from "@/lib/events/data";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
+import { AnalysisForm } from "./analysis-form";
 
 export const metadata = { title: "Event details" };
 
@@ -42,6 +43,7 @@ async function Content({ params, searchParams }: Props) {
             <div className="sm:col-span-2"><dt className="font-semibold text-primary">Description</dt><dd className="mt-1 whitespace-pre-wrap text-primary-light">{event.description || "No description provided."}</dd></div>
           </dl>
         </section>
+        <AnalysisForm eventId={event.id} />
       </main>
     </>
   );
