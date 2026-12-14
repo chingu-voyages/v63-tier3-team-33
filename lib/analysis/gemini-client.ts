@@ -6,7 +6,8 @@ export async function generateStructuredContent<T>(
   isValid: (value: unknown) => value is T,
   apiKey: string | undefined,
   request: typeof fetch = fetch,
-): Promise<{ ok: true; value: T } | { ok: false; reason: GeminiFailure }> {
+  preservePartial = false,
+): Promise<{ ok: true; value: T } | { ok: false; reason: GeminiFailure; generatedText?: string }> {
   if (!apiKey) return { ok: false, reason: "configuration" };
   let response: Response;
   try {
@@ -48,7 +49,7 @@ export async function generateStructuredContent<T>(
   }
   const candidate: unknown = body.candidates[0];
   if (!candidate || typeof candidate !== "object" || !("finishReason" in candidate) ||
-      candidate.finishReason !== "STOP" || !("content" in candidate) ||
+      !("content" in candidate) ||
       !candidate.content || typeof candidate.content !== "object" ||
       !("parts" in candidate.content) || !Array.isArray(candidate.content.parts)) {
     console.error("[gemini] Response did not finish.");
@@ -60,16 +61,22 @@ export async function generateStructuredContent<T>(
         ("thought" in part && part.thought)) return [];
     return [part.text];
   }).join("\n").trim();
+  const partial = preservePartial && text && (candidate.finishReason === "STOP" || candidate.finishReason === "MAX_TOKENS")
+    ? { generatedText: text } : {};
+  if (candidate.finishReason !== "STOP") {
+    console.error("[gemini] Response did not finish.");
+    return { ok: false, reason: "empty", ...partial };
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
     console.error("[gemini] Invalid or empty generated JSON.");
-    return { ok: false, reason: "empty" };
+    return { ok: false, reason: "empty", ...partial };
   }
   if (!isValid(parsed)) {
     console.error("[gemini] Generated content was incomplete or invalid.");
-    return { ok: false, reason: "empty" };
+    return { ok: false, reason: "empty", ...partial };
   }
   return { ok: true, value: parsed };
 }
