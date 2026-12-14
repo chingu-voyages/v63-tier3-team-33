@@ -1,4 +1,5 @@
 import { isCurrency } from "../onboarding/event-settings-rules.ts";
+import { validateEventEnd } from "../events/timing.ts";
 
 export const METRIC_FIELDS = [
   "attendance", "capacity", "ticketsSold", "revenue", "engagedAttendees",
@@ -46,21 +47,8 @@ export function validateAnalysis(
   event: { event_date: string; event_time: string; expected_attendance: number | null },
   now: Date,
 ): { errors: AnalysisErrors; metrics: AnalysisMetrics } {
-  const errors: AnalysisErrors = {};
+  const errors: AnalysisErrors = validateEventEnd(input.endedAt, input.startOffset, event, now);
   const metrics: AnalysisMetrics = {};
-  const end = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input.endedAt)
-    ? new Date(`${input.endedAt}:00Z`) : new Date(NaN);
-  const offset = /^([+-])(\d{2}):([0-5]\d)$/.exec(input.startOffset);
-  const hours = offset ? Number(offset[2]) : 0;
-  const minutes = offset ? Number(offset[3]) : 0;
-  const validOffset = !!offset && hours <= 14 && (hours !== 14 || minutes === 0);
-  if (!validOffset) errors.startOffset = "Enter the event start's UTC offset, for example -05:00 or +00:00.";
-  const offsetMinutes = offset ? (hours * 60 + minutes) * (offset[1] === "+" ? 1 : -1) : 0;
-  const start = Date.parse(`${event.event_date}T${event.event_time.slice(0, 5)}:00Z`) - offsetMinutes * 60000;
-  if (!Number.isFinite(end.getTime()) || end.toISOString().slice(0, 16) !== input.endedAt ||
-      end.getTime() > now.getTime() || (validOffset && end.getTime() < start)) {
-    errors.endedAt = "Enter the actual end time in UTC, after the event began and no later than now.";
-  }
   if (!input.consent) errors.consent = "Confirm that you can share these aggregates with Google.";
   if (!METRIC_FIELDS.some((field) => input[field])) errors.metrics = "Enter at least one post-event metric.";
 
