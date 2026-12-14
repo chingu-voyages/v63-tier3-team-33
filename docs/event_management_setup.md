@@ -58,6 +58,15 @@ edit the event if any are missing or incorrect. The confirmed details and
 registration link are inserted into both drafts by the application. Review
 all generated copy for accuracy before sharing it. Drafts and registration
 links are not saved and are lost when leaving or reloading the page.
+Calls to action may include booking urgency such as "book today" or "register
+on Friday" and numbers from the brief. Enter event dates, times and links in
+the event details or registration link field instead of the brief; obvious
+conflicts are rejected before contacting Gemini. Confirmed logistics and the
+requested call to action are added to each available draft by the application.
+Potentially incomplete or unverified AI output is displayed with a warning
+rather than discarded. These checks cannot identify every invented claim; always
+review the copy. A warning appears if the complete social caption exceeds 280
+characters; platform-specific limits may differ.
 
 The brief is sent to Google Gemini using `NEXT_GEMINI_API_KEY`. The saved event
 details and registration link are not sent, unless included in the brief.
