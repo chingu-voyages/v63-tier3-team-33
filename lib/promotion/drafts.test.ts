@@ -1,0 +1,93 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { createPromotion } from "./drafts.ts";
+
+const event = { name: "Synthetic Summit", event_date: "2027-04-12", event_time: "09:00:00", location: "Example Hall" };
+const copy = { subject: "Join our gathering", email: "Join us to exchange ideas.", social: "Come share ideas with us!" };
+const response = (value: unknown) => Response.json({
+  candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(value) }] } }],
+});
+
+function brief() {
+  const form = new FormData();
+  form.set("audience", "Local makers");
+  form.set("purpose", "Exchange ideas");
+  form.set("tone", "Friendly");
+  form.set("callToAction", "Register now");
+  form.set("registrationLink", "https://example.com/register?event=one&ref=two");
+  form.set("consent", "on");
+  return form;
+}
+
+describe("promotional drafts", () => {
+  it("requests only the brief and inserts confirmed facts into both drafts", async () => {
+    const request: typeof fetch = async (_url, options) => {
+      const payload = JSON.parse(String(options?.body));
+      const prompt = payload.contents[0].parts[0].text;
+      assert.match(prompt, /do not invent event facts/i);
+      assert.deepEqual(JSON.parse(prompt.split("\n").at(-1)), {
+        audience: "Local makers", purpose: "Exchange ideas", tone: "Friendly", callToAction: "Register now",
+      });
+      assert.ok(!prompt.includes(event.name));
+      assert.ok(!prompt.includes("https://example.com"));
+      assert.deepEqual(payload.generationConfig.responseJsonSchema.required, ["subject", "email", "social"]);
+      return response(copy);
+    };
+    const result = await createPromotion(brief(), event, "synthetic-key", request);
+    assert.ok(result.ok);
+    assert.equal(result.draft.subject, copy.subject);
+    for (const draft of [result.draft.email, result.draft.social]) {
+      for (const fact of [event.name, event.event_date, "09:00", event.location, "https://example.com/register?event=one&ref=two"]) {
+        assert.ok(draft.includes(fact), fact);
+      }
+    }
+  });
+
+  it("requests missing event facts, brief fields and consent before calling the provider", async () => {
+    let called = false;
+    const request: typeof fetch = async () => { called = true; return response(copy); };
+    const result = await createPromotion(new FormData(), { ...event, event_date: "", event_time: "", location: "" }, "key", request);
+    assert.ok(!result.ok && "errors" in result);
+    assert.match(result.errors.event ?? "", /date, time, location/);
+    for (const field of ["audience", "purpose", "tone", "callToAction", "registrationLink", "consent"] as const) {
+      assert.ok(result.errors[field], field);
+    }
+    assert.equal(called, false);
+  });
+
+  it("rejects malformed, credentialed and oversized registration links without generating", async () => {
+    for (const link of ["javascript:alert(1)", "https://user:pass@example.com", "https://example.com/\nfoo", `https://example.com/${"a".repeat(501)}`]) {
+      const form = brief();
+      form.set("registrationLink", link);
+      const request: typeof fetch = async () => { throw new Error("Must not call provider"); };
+      const result = await createPromotion(form, event, "key", request);
+      assert.ok(!result.ok && "errors" in result && result.errors.registrationLink, link);
+    }
+  });
+
+  it("rejects incomplete or fabricated logistics from the model", async () => {
+    for (const generated of [
+      { ...copy, social: "" }, { ...copy, email: "Join us on May 12." },
+      { ...copy, email: "Join us on Monday." }, { ...copy, email: "Join us in May." },
+      { ...copy, email: "Visit [registration link]." },
+      { ...copy, email: "Join us tomorrow." }, { ...copy, social: "Register at wrong.com" },
+    ]) {
+      const result = await createPromotion(brief(), event, "key", async () => response(generated));
+      assert.deepEqual(result, { ok: false, reason: "empty" });
+    }
+  });
+
+  it("allows ordinary uses of may in promotional prose", async () => {
+    const result = await createPromotion(brief(), event, "key",
+      async () => response({ ...copy, email: "May we invite you to join us?" }));
+    assert.ok(result.ok);
+  });
+
+  it("surfaces provider and configuration errors", async () => {
+    assert.deepEqual(await createPromotion(brief(), event, undefined), { ok: false, reason: "configuration" });
+    assert.deepEqual(await createPromotion(brief(), event, "key", async () => new Response(null, { status: 429 })),
+      { ok: false, reason: "rate-limit" });
+    assert.deepEqual(await createPromotion(brief(), event, "key", async () => new Response("bad json")),
+      { ok: false, reason: "empty" });
+  });
+});
