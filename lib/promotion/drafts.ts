@@ -5,7 +5,7 @@ type EventFacts = { name: string; event_date: string; event_time: string; locati
 type BriefField = "audience" | "purpose" | "tone" | "callToAction" | "registrationLink";
 type Brief = Record<BriefField, string> & { consent: boolean };
 export type PromotionErrors = Partial<Record<BriefField | "consent" | "event", string>>;
-export type PromotionDraft = { subject: string; email: string; social: string };
+export type PromotionDraft = { subject: string; email: string; social: string; warnings: string[] };
 type CreativeCopy = { subject: string; email: string; social: string };
 
 const fields = ["subject", "email", "social"] as const;
@@ -14,6 +14,8 @@ const briefFields: BriefField[] = ["audience", "purpose", "tone", "callToAction"
 const link = /https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|org|net|io)\b/i;
 const dateOrTime = /\b\d{1,4}[-/]\d{1,2}[-/]\d{1,4}\b|\b(?:[01]?\d|2[0-3]):[0-5]\d\b|\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:st|nd|rd|th)?\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
 const eventTiming = /\b(?:join us|attend|(?:the|our) event (?:is|happens|starts|begins|takes place))\s+(?:(?:on|in|at|this|next)\s+)?(?:today|tomorrow|tonight|noon|midnight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|week|month|year)\b|\bevent\b[^.!?\n]{0,40}\b(?:on|at)\s+(?:\d{1,4}|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
+
+const suspiciousCopy = /https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|org|net|io)\b|\[[^\]]*\]|\{[^}]*\}|<[^>]*>|\b(?:join us|meet us|gather|gathering|event)\b[^.!?\n]{0,40}\b(?:today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|sunrise|sunset)\b|\b(?:join us|meet us|gather|held|takes place)\s+(?:at|in)\s+\S+/i;
 
 function readBrief(form: FormData): Brief {
   const field = (name: BriefField) => {
@@ -75,6 +77,28 @@ function isCreativeCopy(value: unknown): value is CreativeCopy {
     (field !== "subject" || !/[\r\n]/.test(record[field])));
 }
 
+function formatDraft(copy: CreativeCopy, callToAction: string, facts: string): PromotionDraft {
+  const withFacts = (text: string) => {
+    if (!text.trim()) return "";
+    const body = text.trim();
+    const action = body.toLowerCase().includes(callToAction.toLowerCase()) ? "" : `\n\n${callToAction}`;
+    return `${body}${action}\n\n${facts}`;
+  };
+  const email = withFacts(copy.email);
+  const social = withFacts(copy.social);
+  const warnings = ["AI-generated copy may contain incorrect or invented details. Review it against your records before sharing."];
+  if ([copy.subject, copy.email, copy.social].some((text) => {
+    const index = text.toLowerCase().indexOf(callToAction.toLowerCase());
+    const remainder = index < 0 ? text : text.slice(0, index) + text.slice(index + callToAction.length);
+    return suspiciousCopy.test(remainder) || link.test(remainder) || dateOrTime.test(remainder) || eventTiming.test(remainder);
+  })) {
+    warnings.push("The generated copy may contain unconfirmed event details, links, or placeholders.");
+  }
+  if (Array.from(social).length > 280) warnings.push("The complete social caption exceeds 280 characters; limits vary by platform.");
+  if (copy.subject.length > 160 || /[\r\n]/.test(copy.subject)) warnings.push("Review the email subject length and formatting.");
+  return { subject: copy.subject.trim(), email, social, warnings };
+}
+
 export async function createPromotion(
   form: FormData,
   event: EventFacts,
@@ -96,12 +120,5 @@ export async function createPromotion(
   if (!result.ok) return result;
 
   const facts = `Event: ${event.name}\nDate: ${event.event_date}\nTime: ${event.event_time.replace(/^(\d{2}:\d{2}):00$/, "$1")}\nLocation: ${event.location}\nRegister: ${brief.registrationLink}`;
-  return {
-    ok: true,
-    draft: {
-      subject: result.value.subject.trim(),
-      email: `${result.value.email.trim()}\n\n${facts}`,
-      social: `${result.value.social.trim()}\n\n${facts}`,
-    },
-  };
+  return { ok: true, draft: formatDraft(result.value, brief.callToAction, facts) };
 }

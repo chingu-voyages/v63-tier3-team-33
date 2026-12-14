@@ -97,6 +97,15 @@ describe("promotional drafts", () => {
     assert.ok(result.ok);
   });
 
+  it("adds the requested call to action when the model omits it", async () => {
+    const form = brief();
+    form.set("callToAction", "Book your spot now");
+    const result = await createPromotion(form, event, "key", async () => response(copy));
+    assert.ok(result.ok);
+    assert.match(result.draft.email, /Book your spot now/);
+    assert.match(result.draft.social, /Book your spot now/);
+  });
+
   it("surfaces provider and configuration errors", async () => {
     assert.deepEqual(await createPromotion(brief(), event, undefined), { ok: false, reason: "configuration" });
     assert.deepEqual(await createPromotion(brief(), event, "key", async () => new Response(null, { status: 429 })),
