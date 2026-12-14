@@ -10,11 +10,9 @@ type CreativeCopy = { subject: string; email: string; social: string };
 
 const fields = ["subject", "email", "social"] as const;
 const briefFields: BriefField[] = ["audience", "purpose", "tone", "callToAction", "registrationLink"];
-
 const link = /https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|org|net|io)\b/i;
 const dateOrTime = /\b\d{1,4}[-/]\d{1,2}[-/]\d{1,4}\b|\b(?:[01]?\d|2[0-3]):[0-5]\d\b|\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:st|nd|rd|th)?\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
 const eventTiming = /\b(?:join us|attend|(?:the|our) event (?:is|happens|starts|begins|takes place))\s+(?:(?:on|in|at|this|next)\s+)?(?:today|tomorrow|tonight|noon|midnight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|week|month|year)\b|\bevent\b[^.!?\n]{0,40}\b(?:on|at)\s+(?:\d{1,4}|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
-
 const suspiciousCopy = /https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|org|net|io)\b|\[[^\]]*\]|\{[^}]*\}|<[^>]*>|\b(?:join us|meet us|gather|gathering|event)\b[^.!?\n]{0,40}\b(?:today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|sunrise|sunset)\b|\b(?:join us|meet us|gather|held|takes place)\s+(?:at|in)\s+\S+/i;
 
 function readBrief(form: FormData): Brief {
@@ -101,6 +99,8 @@ export async function createPromotion(
   apiKey: string | undefined,
   request: typeof fetch = fetch,
 ): Promise<{ ok: true; draft: PromotionDraft } | { ok: false; errors: PromotionErrors } |
+  { ok: false; reason: "partial"; draft: PromotionDraft; rawText: string; confirmedFacts: string; requestedAction: string } |
+  { ok: false; reason: "unstructured"; rawText: string; confirmedFacts: string; requestedAction: string } |
   { ok: false; reason: GeminiFailure }> {
   const brief = readBrief(form);
   const errors = validateBrief(brief, event);
@@ -114,9 +114,25 @@ export async function createPromotion(
     "Include the supplied call to action in both the email body and social caption. Preserve supported numbers from the brief.",
     "Write only the promotional prose. Do not use Markdown or sign off with a placeholder.",
     JSON.stringify({ audience: brief.audience, purpose: brief.purpose, tone: brief.tone, callToAction: brief.callToAction }),
-  ].join("\n"), fields, isCreativeCopy, apiKey, request);
-  if (!result.ok) return result;
-
+  ].join("\n"), fields, isCreativeCopy, apiKey, request, true);
   const facts = `Event: ${event.name}\nDate: ${event.event_date}\nTime: ${event.event_time.replace(/^(\d{2}:\d{2}):00$/, "$1")}\nLocation: ${event.location}\nRegister: ${brief.registrationLink}`;
-  return { ok: true, draft: formatDraft(result.value, brief.callToAction, facts) };
+  if (result.ok) return { ok: true, draft: formatDraft(result.value, brief.callToAction, facts) };
+  if (!result.generatedText) return { ok: false, reason: result.reason };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(result.generatedText);
+  } catch {
+    return { ok: false, reason: "unstructured", rawText: result.generatedText, confirmedFacts: facts, requestedAction: brief.callToAction };
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { ok: false, reason: "unstructured", rawText: result.generatedText, confirmedFacts: facts, requestedAction: brief.callToAction };
+  }
+  const record = parsed as Record<string, unknown>;
+  const field = (name: keyof CreativeCopy) => typeof record[name] === "string" ? record[name] : "";
+  const partial = { subject: field("subject"), email: field("email"), social: field("social") };
+  if (!fields.some((name) => partial[name].trim())) {
+    return { ok: false, reason: "unstructured", rawText: result.generatedText, confirmedFacts: facts, requestedAction: brief.callToAction };
+  }
+  return { ok: false, reason: "partial", draft: formatDraft(partial, brief.callToAction, facts),
+    rawText: result.generatedText, confirmedFacts: facts, requestedAction: brief.callToAction };
 }
