@@ -12,8 +12,26 @@ description and expected attendance. Dates and times are stored as entered,
 without a time zone. The list treats events dated today or later (using the
 server's UTC date) as upcoming and orders them before past events.
 
-The existing guest dashboard remains unchanged. Registrations and check-in are
-not part of this workflow.
+The existing guest dashboard remains unchanged. Registration and check-in
+transactions are not part of this workflow.
+
+## Comparing completed events
+
+Apply `supabase/migrations/20261215000000_event_comparison_data.sql`. On an
+event's details page, confirm the actual end time in UTC and the start's UTC
+offset, then optionally enter registration and actual attendance totals. This
+marks the event available for comparison without requiring an AI report.
+Comparison data is saved independently of the AI report; when first entered,
+attendance is prefilled from an existing report if available. The target is the
+event's current expected attendance. Editing an event's start can make its
+previously confirmed end invalid; reconfirm it to compare the event.
+
+Select two or more completed events from **Events > Compare events**.
+Attendance rate is actual attendance divided by registrations, multiplied by
+100. A missing attendance or missing/zero registrations displays N/A, rather
+than assuming a result. Missing counts and targets also display N/A. The
+organizer is responsible for accurate end times, offsets and totals. Comparison
+data is owner-scoped and deleted with its event.
 
 ## Post-event analysis
 
