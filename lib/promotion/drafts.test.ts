@@ -25,6 +25,7 @@ describe("promotional drafts", () => {
       const payload = JSON.parse(String(options?.body));
       const prompt = payload.contents[0].parts[0].text;
       assert.match(prompt, /do not invent event facts/i);
+      assert.match(prompt, /call to action may say when to register/i);
       assert.deepEqual(JSON.parse(prompt.split("\n").at(-1)), {
         audience: "Local makers", purpose: "Exchange ideas", tone: "Friendly", callToAction: "Register now",
       });
@@ -65,15 +66,13 @@ describe("promotional drafts", () => {
     }
   });
 
-  it("rejects incomplete or fabricated logistics from the model", async () => {
-    for (const generated of [
-      { ...copy, social: "" }, { ...copy, email: "Join us on May 12." },
-      { ...copy, email: "Join us on Monday." }, { ...copy, email: "Join us in May." },
-      { ...copy, email: "Visit [registration link]." },
-      { ...copy, email: "Join us tomorrow." }, { ...copy, social: "Register at wrong.com" },
-    ]) {
-      const result = await createPromotion(brief(), event, "key", async () => response(generated));
-      assert.deepEqual(result, { ok: false, reason: "empty" });
+  it("returns generated copy with warnings when it contains potentially invented logistics", async () => {
+    for (const text of ["We will gather tomorrow.", "Join us in Paris.", "Join us on Monday.",
+      "Visit [registration link].", "Register at wrong.com"]) {
+      const result = await createPromotion(brief(), event, "key", async () => response({ ...copy, email: text }));
+      assert.ok(result.ok, text);
+      assert.ok(result.draft.email.includes(text));
+      assert.ok(result.draft.warnings.some((warning) => warning.includes("unconfirmed")), text);
     }
   });
 
@@ -95,6 +94,21 @@ describe("promotional drafts", () => {
     const result = await createPromotion(brief(), event, "key",
       async () => response({ ...copy, email: "May we invite you to join us?" }));
     assert.ok(result.ok);
+  });
+
+  it("accepts ordinary calls to action without treating them as event dates", async () => {
+    for (const callToAction of ["Book your spot now", "Book your spot today", "Register for our event today",
+      "Book your spot this weekend", "March forward and book now", "Register on Friday", "Book by noon", "Book by 5:00",
+      "Explore 3D art", "Save 20% today"]) {
+      const form = brief();
+      form.set("callToAction", callToAction);
+      const result = await createPromotion(form, event, "key", async () =>
+        response({ ...copy, email: `${callToAction}!`, social: `${callToAction}!` }));
+      assert.ok(result.ok, callToAction);
+      assert.match(result.draft.email, new RegExp(callToAction));
+      assert.match(result.draft.social, new RegExp(callToAction));
+      assert.equal(result.draft.warnings.some((warning) => warning.includes("unconfirmed")), false, callToAction);
+    }
   });
 
   it("adds the requested call to action when the model omits it", async () => {

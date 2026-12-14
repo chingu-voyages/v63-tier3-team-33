@@ -70,11 +70,7 @@ function validateBrief(brief: Brief, event: EventFacts): PromotionErrors {
 function isCreativeCopy(value: unknown): value is CreativeCopy {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
-  const forbidden = /\d|\[[^\]]*\]|\{[^}]*\}|<[^>]*>|\b(?:tbd|https?|www|today|tomorrow|tonight|noon|midnight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|june|july|august|september|october|november|december)\b|\b(?:this|next)\s+(?:morning|afternoon|evening|week|weekend|month|year)\b|\b[a-z0-9-]+\.(?:com|org|net|io)\b/i;
-  return fields.every((field) => typeof record[field] === "string" && !!record[field].trim() &&
-    record[field].length <= (field === "subject" ? 160 : field === "social" ? 200 : 1600) &&
-    !forbidden.test(record[field]) && !/\b(?:in|on|by|for|during|through|until|from)\s+may\b/i.test(record[field]) &&
-    (field !== "subject" || !/[\r\n]/.test(record[field])));
+  return fields.every((field) => typeof record[field] === "string" && !!record[field].trim());
 }
 
 function formatDraft(copy: CreativeCopy, callToAction: string, facts: string): PromotionDraft {
@@ -113,7 +109,9 @@ export async function createPromotion(
   const result = await generateStructuredContent([
     "Write an email subject, a short email invitation body, and a short social media caption in plain text.",
     "Use the supplied brief only. Do not invent event facts, benefits, dates, times, locations, links, numbers, placeholders, or details not in the brief.",
-    "Do not include dates, days of the week, months, numbers, links, placeholders, or event logistics; the application will add confirmed event details separately.",
+    "Do not include event dates, times, locations, links, placeholders, or other event logistics; the application will add confirmed event details separately.",
+    "A call to action may say when to register, such as 'book today', but must not claim when the event occurs.",
+    "Include the supplied call to action in both the email body and social caption. Preserve supported numbers from the brief.",
     "Write only the promotional prose. Do not use Markdown or sign off with a placeholder.",
     JSON.stringify({ audience: brief.audience, purpose: brief.purpose, tone: brief.tone, callToAction: brief.callToAction }),
   ].join("\n"), fields, isCreativeCopy, apiKey, request);
