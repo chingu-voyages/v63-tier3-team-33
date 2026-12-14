@@ -26,6 +26,7 @@ export function PromotionForm({ eventId }: { eventId: string }) {
       </div>
       <p className="text-sm text-primary-light">Your brief is sent to Google Gemini. Google may use free-tier submissions to improve its products, and human reviewers may process them. Do not include sensitive, personal or confidential information.</p>
       <p className="text-sm text-primary-light">The registration link and drafts are not saved. Review all AI-generated copy before sharing.</p>
+      <p className="text-sm text-primary-light">Use the event details and registration link fields for event dates, times and links; keep them out of the promotional brief.</p>
       <form action={action} noValidate className="space-y-5">
         <FormAlert>{state.message}</FormAlert>
         {state.errors?.event && <div role="alert" className="text-sm text-red-700">{state.errors.event} <Link href={`/events/${eventId}/edit`} className="underline">Edit event</Link></div>}

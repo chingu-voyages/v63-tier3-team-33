@@ -11,6 +11,10 @@ type CreativeCopy = { subject: string; email: string; social: string };
 const fields = ["subject", "email", "social"] as const;
 const briefFields: BriefField[] = ["audience", "purpose", "tone", "callToAction", "registrationLink"];
 
+const link = /https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|org|net|io)\b/i;
+const dateOrTime = /\b\d{1,4}[-/]\d{1,2}[-/]\d{1,4}\b|\b(?:[01]?\d|2[0-3]):[0-5]\d\b|\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:st|nd|rd|th)?\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
+const eventTiming = /\b(?:join us|attend|(?:the|our) event (?:is|happens|starts|begins|takes place))\s+(?:(?:on|in|at|this|next)\s+)?(?:today|tomorrow|tonight|noon|midnight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|week|month|year)\b|\bevent\b[^.!?\n]{0,40}\b(?:on|at)\s+(?:\d{1,4}|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
+
 function readBrief(form: FormData): Brief {
   const field = (name: BriefField) => {
     const value = form.get(name);
@@ -33,6 +37,14 @@ function validateBrief(brief: Brief, event: EventFacts): PromotionErrors {
     const limit = field === "registrationLink" ? 500 : 300;
     if (!brief[field]) errors[field] = `Enter a ${names[field]}.`;
     else if (brief[field].length > limit) errors[field] = `Use no more than ${limit} characters.`;
+  }
+  for (const field of ["audience", "purpose", "tone", "callToAction"] as const) {
+    const text = brief[field];
+    const bookingDeadline = field === "callToAction" && /\b(?:book|register|reserve|rsvp)\b/i.test(text) &&
+      /\b(?:by|before|until)\b/i.test(text);
+    if (!errors[field] && (link.test(text) || eventTiming.test(text) || (dateOrTime.test(text) && !bookingDeadline))) {
+      errors[field] = "Remove event dates, times and links from this field; use the confirmed event details and registration link instead.";
+    }
   }
   if (brief.registrationLink && !errors.registrationLink) {
     try {

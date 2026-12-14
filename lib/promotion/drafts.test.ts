@@ -77,6 +77,20 @@ describe("promotional drafts", () => {
     }
   });
 
+  it("rejects event logistics in the brief before contacting the provider", async () => {
+    for (const [field, text] of [["purpose", "Join us on 12/04/2027"], ["purpose", "Gather on May 12"],
+      ["callToAction", "Register for the event on 5/12/2027 by 5:00"],
+      ["audience", "Visit https://wrong.example"],
+      ["tone", "The event takes place tomorrow"]] as const) {
+      const form = brief();
+      form.set(field, text);
+      let called = false;
+      const result = await createPromotion(form, event, "key", async () => { called = true; return response(copy); });
+      assert.ok(!result.ok && "errors" in result && result.errors[field], text);
+      assert.equal(called, false);
+    }
+  });
+
   it("allows ordinary uses of may in promotional prose", async () => {
     const result = await createPromotion(brief(), event, "key",
       async () => response({ ...copy, email: "May we invite you to join us?" }));
