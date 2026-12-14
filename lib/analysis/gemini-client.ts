@@ -1,0 +1,75 @@
+export type GeminiFailure = "configuration" | "rate-limit" | "unavailable" | "empty";
+
+export async function generateStructuredContent<T>(
+  prompt: string,
+  fields: readonly string[],
+  isValid: (value: unknown) => value is T,
+  apiKey: string | undefined,
+  request: typeof fetch = fetch,
+): Promise<{ ok: true; value: T } | { ok: false; reason: GeminiFailure }> {
+  if (!apiKey) return { ok: false, reason: "configuration" };
+  let response: Response;
+  try {
+    response = await request("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseJsonSchema: {
+            type: "object",
+            properties: Object.fromEntries(fields.map((field) => [field, { type: "string" }])),
+            required: [...fields],
+          },
+        },
+      }),
+      signal: AbortSignal.timeout(60000),
+      cache: "no-store",
+    });
+  } catch {
+    console.error("[gemini] Request failed or timed out.");
+    return { ok: false, reason: "unavailable" };
+  }
+  if (!response.ok) {
+    console.error(`[gemini] Request failed with HTTP ${response.status}.`);
+    return { ok: false, reason: response.status === 429 ? "rate-limit" : "unavailable" };
+  }
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    console.error("[gemini] Invalid response JSON.");
+    return { ok: false, reason: "empty" };
+  }
+  if (!body || typeof body !== "object" || !("candidates" in body) || !Array.isArray(body.candidates)) {
+    console.error("[gemini] Response has no candidates.");
+    return { ok: false, reason: "empty" };
+  }
+  const candidate: unknown = body.candidates[0];
+  if (!candidate || typeof candidate !== "object" || !("finishReason" in candidate) ||
+      candidate.finishReason !== "STOP" || !("content" in candidate) ||
+      !candidate.content || typeof candidate.content !== "object" ||
+      !("parts" in candidate.content) || !Array.isArray(candidate.content.parts)) {
+    console.error("[gemini] Response did not finish.");
+    return { ok: false, reason: "empty" };
+  }
+  const parts: unknown[] = candidate.content.parts;
+  const text = parts.flatMap((part) => {
+    if (!part || typeof part !== "object" || !("text" in part) || typeof part.text !== "string" ||
+        ("thought" in part && part.thought)) return [];
+    return [part.text];
+  }).join("\n").trim();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    console.error("[gemini] Invalid or empty generated JSON.");
+    return { ok: false, reason: "empty" };
+  }
+  if (!isValid(parsed)) {
+    console.error("[gemini] Generated content was incomplete or invalid.");
+    return { ok: false, reason: "empty" };
+  }
+  return { ok: true, value: parsed };
+}
