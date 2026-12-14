@@ -6,6 +6,7 @@ import { getEvent } from "@/lib/events/data";
 import { getAnalysis } from "@/lib/analysis/data";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
 import { AnalysisForm } from "./analysis-form";
+import { PromotionForm } from "./promotion-form";
 
 export const metadata = { title: "Event details" };
 
@@ -45,6 +46,7 @@ async function Content({ params, searchParams }: Props) {
             <div className="sm:col-span-2"><dt className="font-semibold text-primary">Description</dt><dd className="mt-1 whitespace-pre-wrap text-primary-light">{event.description || "No description provided."}</dd></div>
           </dl>
         </section>
+        <PromotionForm key={event.id} eventId={event.id} />
         <AnalysisForm key={event.id} event={{
           id: event.id, name: event.name, event_date: event.event_date,
           event_time: event.event_time, location: event.location,
