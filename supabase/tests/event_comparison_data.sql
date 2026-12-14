@@ -53,5 +53,43 @@ begin
   end;
 end $$;
 
+select set_config('request.jwt.claim.sub', 'a1000000-0000-0000-0000-000000000002', true);
+do $$
+begin
+  if exists (select 1 from public.event_comparison_data) then raise exception 'Other organizer can read comparison'; end if;
+  update public.event_comparison_data set attendance = 99;
+  if found then raise exception 'Other organizer can update comparison'; end if;
+  begin
+    insert into public.event_comparison_data (event_id, ended_at, start_offset)
+    values ('b1000000-0000-0000-0000-000000000001', now(), '+00:00')
+    on conflict (event_id) do update set attendance = 99;
+    raise exception 'Other organizer can replace comparison';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+select set_config('request.jwt.claim.sub', 'a1000000-0000-0000-0000-000000000004', true);
+do $$
+begin
+  if exists (select 1 from public.event_comparison_data) then raise exception 'Admin can read another organizer comparison'; end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', 'a1000000-0000-0000-0000-000000000003', true);
+do $$
+begin
+  if exists (select 1 from public.event_comparison_data) then raise exception 'Guest can read comparison'; end if;
+  begin
+    insert into public.event_comparison_data (event_id, ended_at, start_offset)
+    values ('b1000000-0000-0000-0000-000000000003', now(), '+00:00');
+    raise exception 'Guest created comparison';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
 reset role;
+delete from public.events where id = 'b1000000-0000-0000-0000-000000000001';
+do $$
+begin
+  if exists (select 1 from public.event_comparison_data) then raise exception 'Deleting an event did not delete its comparison data'; end if;
+end $$;
 rollback;
