@@ -48,3 +48,19 @@ Unsaved forms warn on in-app Back and Forward in browsers supporting the
 Navigation API, and use the browser's unload warning for full-page exits.
 Older browsers without the Navigation API cannot warn on in-app history
 navigation.
+
+## Promotional drafts
+
+On an event's details page, enter a target audience, event purpose, tone, call
+to action and registration link to generate an email subject and body and a
+social media caption. An event name, date, time and location are required;
+edit the event if any are missing or incorrect. The confirmed details and
+registration link are inserted into both drafts by the application. Review
+all generated copy for accuracy before sharing it. Drafts and registration
+links are not saved and are lost when leaving or reloading the page.
+
+The brief is sent to Google Gemini using `NEXT_GEMINI_API_KEY`. The saved event
+details and registration link are not sent, unless included in the brief.
+Organizers must have permission to share the brief and should not submit
+sensitive, personal or confidential information. The Google data-use and
+regional restrictions described above also apply to promotional drafts.
