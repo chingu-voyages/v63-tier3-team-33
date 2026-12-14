@@ -120,6 +120,45 @@ describe("promotional drafts", () => {
     assert.match(result.draft.social, /Book your spot now/);
   });
 
+  it("returns a partial response and preserves generated text when the model omits a section", async () => {
+    const result = await createPromotion(brief(), event, "key", async () => response({ subject: "Hello", social: "Join us" }));
+    assert.ok(!result.ok && "draft" in result);
+    assert.equal(result.draft.subject, "Hello");
+    assert.match(result.draft.social, /Join us/);
+    assert.equal(result.draft.email, "");
+  });
+
+  it("returns unstructured text when the provider generated malformed JSON", async () => {
+    const raw = "A partially generated invitation";
+    const result = await createPromotion(brief(), event, "key", async () => Response.json({
+      candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ text: raw }] } }],
+    }));
+    assert.ok(!result.ok && "rawText" in result);
+    assert.equal(result.rawText, raw);
+    assert.match(result.confirmedFacts, /Synthetic Summit/);
+    assert.equal(result.requestedAction, "Register now");
+    const stopped = await createPromotion(brief(), event, "key", async () => Response.json({
+      candidates: [{ finishReason: "STOP", content: { parts: [{ text: raw }] } }],
+    }));
+    assert.ok(!stopped.ok && "rawText" in stopped);
+    assert.equal(stopped.rawText, raw);
+  });
+
+  it("does not expose safety-blocked provider content", async () => {
+    const result = await createPromotion(brief(), event, "key", async () => Response.json({
+      candidates: [{ finishReason: "SAFETY", content: { parts: [{ text: "blocked output" }] } }],
+    }));
+    assert.deepEqual(result, { ok: false, reason: "empty" });
+  });
+
+  it("warns when the complete social caption exceeds 280 characters", async () => {
+    const longEvent = { ...event, location: "A".repeat(220) };
+    const result = await createPromotion(brief(), longEvent, "key", async () => response(copy));
+    assert.ok(result.ok);
+    assert.ok(result.draft.social.length > 280);
+    assert.ok(result.draft.warnings.some((warning) => warning.includes("280")));
+  });
+
   it("surfaces provider and configuration errors", async () => {
     assert.deepEqual(await createPromotion(brief(), event, undefined), { ok: false, reason: "configuration" });
     assert.deepEqual(await createPromotion(brief(), event, "key", async () => new Response(null, { status: 429 })),
