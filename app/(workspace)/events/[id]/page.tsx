@@ -7,6 +7,8 @@ import { getAnalysis } from "@/lib/analysis/data";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
 import { AnalysisForm } from "./analysis-form";
 import { PromotionForm } from "./promotion-form";
+import { getComparison } from "@/lib/comparison/data";
+import { ComparisonForm } from "./comparison-form";
 
 export const metadata = { title: "Event details" };
 
@@ -22,6 +24,7 @@ async function Content({ params, searchParams }: Props) {
   const event = await getEvent(user.id, id);
   if (!event) notFound();
   const report = await getAnalysis(event.id);
+  const comparison = await getComparison(event.id);
   const { saved } = await searchParams;
   return (
     <>
@@ -46,6 +49,7 @@ async function Content({ params, searchParams }: Props) {
             <div className="sm:col-span-2"><dt className="font-semibold text-primary">Description</dt><dd className="mt-1 whitespace-pre-wrap text-primary-light">{event.description || "No description provided."}</dd></div>
           </dl>
         </section>
+        <ComparisonForm key={event.id} eventId={event.id} saved={comparison} reportAttendance={report?.metrics.attendance} />
         <PromotionForm key={event.id} eventId={event.id} />
         <AnalysisForm key={event.id} event={{
           id: event.id, name: event.name, event_date: event.event_date,
