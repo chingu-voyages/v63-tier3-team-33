@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
 import { listEvents } from "@/lib/events/data";
 import { Icon } from "@/app/_components/ui/icon";
@@ -39,7 +40,10 @@ async function Content() {
               </p>
             </div>
           </div>
-          <CreateEventLink fromEvents />
+          <div className="flex flex-wrap gap-3">
+            <Link href="/events/compare" className="inline-flex items-center justify-center rounded-xl border border-line-strong bg-white px-4 py-2.5 text-sm font-semibold text-primary hover:bg-slate-50">Compare events</Link>
+            <CreateEventLink fromEvents />
+          </div>
         </section>
         <EventList events={events} fromEvents />
       </main>
