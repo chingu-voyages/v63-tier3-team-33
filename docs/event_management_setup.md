@@ -11,8 +11,29 @@ description and expected attendance. Dates and times are stored as entered,
 without a time zone. The list treats events dated today or later (using the
 server's UTC date) as upcoming and orders them before past events.
 
-The existing guest dashboard remains unchanged. AI generation, registrations,
-check-in and analytics are not part of this workflow.
+The existing guest dashboard remains unchanged. Registrations and check-in are
+not part of this workflow.
+
+## Post-event analysis
+
+Set the server-only `NEXT_GEMINI_API_KEY` environment variable to enable Gemini
+3.8 Flash analysis. On an event's details page, the organizer supplies the
+actual end time in UTC, the start time's UTC offset, and any available
+aggregate metrics. The app checks that the end is after the start and not in
+the future; the organizer is responsible for providing the actual end time
+and the correct offset, including daylight saving time. Existing event start
+times have no stored time zone. Expected
+attendance is included as a separate planned value, never as actual attendance.
+The submitted metrics and generated analysis are not persisted.
+
+Only the entered numbers, currency code, and saved expected attendance are sent
+to Google; the event name, location and description are not. Google's Gemini
+free tier may use submissions to improve its products, and human reviewers may
+process them. Organizers must have permission to share the aggregate data and
+should not submit sensitive, personal or confidential information. See Google's
+Gemini API pricing and terms for current data-use and quota details.
+Google's terms also restrict making unpaid API clients available to users in
+the EEA, Switzerland and the UK; review the applicable terms before deployment.
 
 Unsaved forms warn on in-app Back and Forward in browsers supporting the
 Navigation API, and use the browser's unload warning for full-page exits.
