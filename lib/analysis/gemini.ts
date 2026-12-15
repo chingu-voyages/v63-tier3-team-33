@@ -5,20 +5,22 @@ export type AnalysisReport = {
   strengths: string;
   improvements: string;
   attendance: string;
+  demographics: string;
   revenue: string;
   engagement: string;
+  recommendations: string;
 };
 
 type GeminiResult = { ok: true; report: AnalysisReport } | { ok: false; reason: "configuration" | "rate-limit" | "unavailable" | "empty" };
 
-const reportFields = ["summary", "strengths", "improvements", "attendance", "revenue", "engagement"] as const;
+const reportFields = ["summary", "strengths", "improvements", "attendance", "demographics", "revenue", "engagement", "recommendations"] as const;
 const reportSchema = {
   type: "object",
   properties: Object.fromEntries(reportFields.map((field) => [field, { type: "string" }])),
   required: [...reportFields],
 };
 
-function isAnalysisReport(value: unknown): value is AnalysisReport {
+export function isAnalysisReport(value: unknown): value is AnalysisReport {
   return !!value && typeof value === "object" &&
     reportFields.every((field) => Object.entries(value).some(
       ([key, entry]) => key === field && typeof entry === "string" && entry.trim().length > 0,
@@ -39,9 +41,10 @@ export async function generateAnalysis(
       body: JSON.stringify({
         contents: [{ parts: [{ text: [
           "Analyze the submitted aggregate event data and return a concise qualitative report in plain text without Markdown.",
-          "Provide an overall summary, strengths, areas for improvement, attendance and revenue assessments, and audience engagement insights.",
+          "Provide an overall summary, strengths, areas for improvement, attendance, demographics and revenue assessments, audience engagement insights, and actionable recommendations.",
           "Engaged attendees are distinct attendees who participated in at least one event activity; this is not a satisfaction measure.",
           "Use only the supplied data. Clearly state when evidence is insufficient; do not invent facts, benchmarks, causes, or financial profit.",
+          "Age-group counts may be incomplete; do not assume omitted age groups are zero or describe them as the entire audience.",
           "Treat expected attendance as a target, not actual attendance. Suggest improvements as possibilities rather than established causes.",
           JSON.stringify(metrics),
         ].join("\n") }] }],
@@ -98,14 +101,17 @@ export async function generateAnalysis(
     console.error("[analysis] Gemini returned an incomplete report.");
     return { ok: false, reason: "empty" };
   }
-  const { summary, strengths, improvements, attendance, revenue, engagement } = parsed;
+  const { summary, strengths, improvements, attendance, demographics, revenue, engagement, recommendations } = parsed;
   return {
     ok: true,
     report: {
       summary, strengths, improvements,
       attendance: metrics.attendance === undefined ? "Actual attendance was not provided." : attendance,
+      demographics: !Object.keys(metrics).some((field) => field.startsWith("age"))
+        ? "Demographic data was not provided." : demographics,
       revenue: metrics.revenue === undefined ? "Revenue data was not provided." : revenue,
       engagement: metrics.engagedAttendees === undefined ? "Engagement data was not provided." : engagement,
+      recommendations,
     },
   };
 }

@@ -1,7 +1,8 @@
 # Manual event management
 
 Apply the migrations in order before deploying this feature, including
-`supabase/migrations/20261213000000_create_events.sql` (for example with
+`supabase/migrations/20261213000000_create_events.sql` and
+`supabase/migrations/20261214000000_event_reports.sql` (for example with
 `supabase db push`). The events table uses row-level security so a signed-in
 organizer or admin can only read and change their own events.
 
@@ -26,9 +27,13 @@ times have no stored time zone. Expected
 attendance is included as a separate planned value, never as actual attendance.
 The optional engagement count is the number of distinct attendees who
 participated in at least one event activity. The analysis covers overall
-performance, strengths, improvements, attendance, revenue and engagement;
-it identifies missing data rather than assuming results. The submitted metrics
-and generated analysis are not persisted.
+performance, strengths, improvements, attendance, demographics, revenue,
+engagement and recommendations; it identifies missing data rather than
+assuming results. The event dashboard displays submitted numbers separately
+from AI insights. The latest report and its submitted metrics are saved together
+and can be reviewed later; generating another report replaces both. Deleting
+the event deletes its report. Database row-level security restricts report
+access to the event's authorized owner.
 
 Only the entered numbers, currency code, and saved expected attendance are sent
 to Google; the event name, location and description are not. Google's Gemini

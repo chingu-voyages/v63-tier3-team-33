@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { getEvent } from "@/lib/events/data";
+import { getAnalysis } from "@/lib/analysis/data";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
 import { AnalysisForm } from "./analysis-form";
 
@@ -19,6 +20,7 @@ async function Content({ params, searchParams }: Props) {
   const { id } = await params;
   const event = await getEvent(user.id, id);
   if (!event) notFound();
+  const report = await getAnalysis(event.id);
   const { saved } = await searchParams;
   return (
     <>
@@ -43,7 +45,10 @@ async function Content({ params, searchParams }: Props) {
             <div className="sm:col-span-2"><dt className="font-semibold text-primary">Description</dt><dd className="mt-1 whitespace-pre-wrap text-primary-light">{event.description || "No description provided."}</dd></div>
           </dl>
         </section>
-        <AnalysisForm eventId={event.id} />
+        <AnalysisForm key={event.id} event={{
+          id: event.id, name: event.name, event_date: event.event_date,
+          event_time: event.event_time, location: event.location,
+        }} initialReport={report} />
       </main>
     </>
   );

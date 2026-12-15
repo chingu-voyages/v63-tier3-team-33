@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { generateAnalysis, type AnalysisReport } from "./gemini.ts";
-import { readAnalysisForm, validateAnalysis } from "./rules.ts";
+import { isAnalysisMetrics, readAnalysisForm, validateAnalysis } from "./rules.ts";
 
 const event = { event_date: "2026-01-15", event_time: "18:00:00", expected_attendance: 100 };
 const now = new Date("2026-01-16T12:00:00Z");
@@ -58,6 +58,14 @@ describe("post-event analysis validation", () => {
     assert.equal(validateAnalysis({ ...input, engagedAttendees: "" }, event, now).metrics.engagedAttendees, undefined);
     assert.ok(validateAnalysis({ ...input, engagedAttendees: "81" }, event, now).errors.engagedAttendees);
   });
+
+  it("accepts saved metrics only when their types and currency are valid", () => {
+    assert.ok(isAnalysisMetrics({ age18to24: 0, revenue: 0, currency: "USD" }));
+    for (const invalid of [null, [], { attendance: -1 }, { age18to24: 1.5 },
+      { revenue: 10 }, { revenue: 10, currency: "XYZ" }, { extra: 1 }]) {
+      assert.equal(isAnalysisMetrics(invalid), false);
+    }
+  });
 });
 
 describe("Gemini analysis", () => {
@@ -66,8 +74,10 @@ describe("Gemini analysis", () => {
     strengths: "Evidence of strengths.",
     improvements: "Areas for improvement.",
     attendance: "Attendance assessment.",
+    demographics: "Demographics assessment.",
     revenue: "Revenue assessment.",
     engagement: "Engagement assessment.",
+    recommendations: "Actionable recommendations.",
   };
   const response = (text: string) => Response.json({
     candidates: [{ finishReason: "STOP", content: { parts: [{ text }] } }],
@@ -81,7 +91,7 @@ describe("Gemini analysis", () => {
       assert.equal(typeof options?.body, "string");
       const payload = JSON.parse(String(options?.body));
       const prompt = payload.contents[0].parts[0].text;
-      assert.match(prompt, /strengths.*improvement.*attendance and revenue.*engagement/i);
+      assert.match(prompt, /strengths.*improvement.*attendance.*demographics.*revenue.*engagement.*recommendations/i);
       assert.match(prompt, /only the supplied data/i);
       assert.deepEqual(JSON.parse(prompt.split("\n").at(-1)), {
         attendance: 80, capacity: 120, ticketsSold: 90, revenue: 1234.5,
@@ -89,7 +99,7 @@ describe("Gemini analysis", () => {
       });
       assert.equal(payload.generationConfig.responseMimeType, "application/json");
       assert.deepEqual(payload.generationConfig.responseJsonSchema.required,
-        ["summary", "strengths", "improvements", "attendance", "revenue", "engagement"]);
+        ["summary", "strengths", "improvements", "attendance", "demographics", "revenue", "engagement", "recommendations"]);
       assert.ok(!JSON.stringify(payload).includes("2026-01-15"));
       return response(JSON.stringify(report));
     };
@@ -104,17 +114,19 @@ describe("Gemini analysis", () => {
       report: {
         ...report,
         attendance: "Actual attendance was not provided.",
+        demographics: "Demographic data was not provided.",
         revenue: "Revenue data was not provided.",
         engagement: "Engagement data was not provided.",
       },
     });
-    assert.deepEqual(await generateAnalysis({ attendance: 0, revenue: 0, engagedAttendees: 0 }, "synthetic", request), {
+    assert.deepEqual(await generateAnalysis({ attendance: 0, age18to24: 0, revenue: 0, engagedAttendees: 0 }, "synthetic", request), {
       ok: true, report,
     });
   });
 
   it("rejects malformed or incomplete reports", async () => {
-    for (const text of ["not json", JSON.stringify({ ...report, revenue: "" }), JSON.stringify({ summary: "Only a summary" })]) {
+    for (const text of ["not json", JSON.stringify({ ...report, revenue: "" }),
+      JSON.stringify({ ...report, recommendations: "" }), JSON.stringify({ summary: "Only a summary" })]) {
       assert.deepEqual(await generateAnalysis({}, "synthetic", async () => response(text)), { ok: false, reason: "empty" });
     }
   });
