@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { generateAnalysis, isAnalysisReport, isSavedReport, type AnalysisReport, type EventContext } from "./gemini.ts";
 import { isAnalysisMetrics, readAnalysisForm, validateAnalysis } from "./rules.ts";
+import { GEMINI_MODELS, generateStructuredContent } from "./gemini-client.ts";
 
 const event = { event_date: "2026-01-15", event_time: "18:00:00", expected_attendance: 100 };
 const now = new Date("2026-01-16T12:00:00Z");
@@ -176,6 +177,49 @@ describe("Gemini analysis", () => {
     assert.deepEqual(await generateAnalysis({}, context, "synthetic", async () => new Response(null, { status: 429 })), { ok: false, reason: "rate-limit" });
     assert.deepEqual(await generateAnalysis({}, context, "synthetic", async () => Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [null] } }] })), { ok: false, reason: "empty" });
     assert.deepEqual(await generateAnalysis({}, context, "synthetic", async () => { throw new Error("offline"); }), { ok: false, reason: "unavailable" });
+  });
+});
+
+describe("Gemini model fallback", () => {
+  const ok = Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: '{"a":"b"}' }] } }] });
+  const isAB = (value: unknown): value is { a: string } => !!value && typeof value === "object" && "a" in value;
+  const modelsCalled = (statuses: (number | Response)[]) => {
+    const models: string[] = [];
+    const request: typeof fetch = async (url) => {
+      models.push(String(url).match(/models\/([^:]+):/)?.[1] ?? "");
+      const next = statuses[models.length - 1];
+      return typeof next === "number" ? new Response(null, { status: next }) : next;
+    };
+    return { models, request };
+  };
+
+  const allModels = GEMINI_MODELS.map(({ name }) => name);
+
+  it("tries the next model when the first is overloaded, rate limited or times out", async () => {
+    for (const status of [503, 500, 429]) {
+      const { models, request } = modelsCalled([status, ok.clone()]);
+      assert.deepEqual(await generateStructuredContent("p", ["a"], isAB, "key", request), { ok: true, value: { a: "b" } });
+      assert.deepEqual(models, allModels);
+    }
+    const models: string[] = [];
+    const timesOutFirst: typeof fetch = async (url) => {
+      models.push(String(url));
+      if (models.length === 1) throw new DOMException("timed out", "TimeoutError");
+      return ok.clone();
+    };
+    assert.deepEqual(await generateStructuredContent("p", ["a"], isAB, "key", timesOutFirst), { ok: true, value: { a: "b" } });
+    assert.equal(models.length, 2);
+  });
+
+  it("doesn't fall back on a request the model rejected", async () => {
+    const badRequest = modelsCalled([400]);
+    assert.deepEqual(await generateStructuredContent("p", ["a"], isAB, "key", badRequest.request), { ok: false, reason: "unavailable" });
+    assert.deepEqual(badRequest.models, allModels.slice(0, 1));
+  });
+
+  it("reports the last model's failure when every model is busy", async () => {
+    assert.deepEqual(await generateStructuredContent("p", ["a"], isAB, "key", modelsCalled([503, 429]).request), { ok: false, reason: "rate-limit" });
+    assert.deepEqual(await generateStructuredContent("p", ["a"], isAB, "key", modelsCalled([429, 503]).request), { ok: false, reason: "unavailable" });
   });
 });
 

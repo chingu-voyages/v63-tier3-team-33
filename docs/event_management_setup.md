@@ -36,7 +36,9 @@ data is owner-scoped and deleted with its event.
 ## Post-event analysis
 
 Set the server-only `NEXT_GEMINI_API_KEY` environment variable to enable Gemini
-3.8 Flash analysis. On an event's details page, the organizer supplies the
+3.8 Flash analysis. When Gemini 3.8 Flash is overloaded, rate limited or
+doesn't answer within 30 seconds, the request is retried once with Gemini 3.5
+Flash, which gets 60 seconds (this also applies to promotional drafts). On an event's details page, the organizer supplies the
 actual end time in UTC, the start time's UTC offset, and any available
 aggregate metrics. The app checks that the end is after the start and not in
 the future; the organizer is responsible for providing the actual end time
