@@ -10,6 +10,7 @@ const fields: { name: MetricField; label: string; step?: string }[] = [
   { name: "capacity", label: "Event capacity" },
   { name: "ticketsSold", label: "Tickets sold" },
   { name: "revenue", label: "Revenue", step: "0.01" },
+  { name: "engagedAttendees", label: "Attendees who participated in an activity" },
   { name: "ageUnder18", label: "Under 18" },
   { name: "age18to24", label: "18–24" },
   { name: "age25to34", label: "25–34" },
@@ -19,7 +20,7 @@ const fields: { name: MetricField; label: string; step?: string }[] = [
 ];
 
 const initial: AnalysisInput = {
-  endedAt: "", startOffset: "", currency: "", attendance: "", capacity: "", ticketsSold: "", revenue: "",
+  endedAt: "", startOffset: "", currency: "", attendance: "", capacity: "", ticketsSold: "", revenue: "", engagedAttendees: "",
   ageUnder18: "", age18to24: "", age25to34: "", age35to44: "", age45to54: "", age55plus: "",
   consent: false,
 };
@@ -67,9 +68,13 @@ export function AnalysisForm({ eventId }: { eventId: string }) {
             {state.errors?.currency && <span className="mt-1 block text-red-700">{state.errors.currency}</span>}
           </label>
         </div>
+        <div>
+          {metric(fields[4])}
+          <p className="mt-1 text-sm text-primary-light">Optional: count each attendee once, even if they joined multiple activities.</p>
+        </div>
         <fieldset className="space-y-3">
           <legend className="text-sm font-semibold text-primary">Attendance by age (optional aggregate counts)</legend>
-          <div className="grid gap-4 sm:grid-cols-3">{fields.slice(4).map(metric)}</div>
+          <div className="grid gap-4 sm:grid-cols-3">{fields.slice(5).map(metric)}</div>
         </fieldset>
         {state.errors?.metrics && <p role="alert" className="text-sm text-red-700">{state.errors.metrics}</p>}
         <label className="flex items-start gap-2 text-sm text-primary">
@@ -84,9 +89,22 @@ export function AnalysisForm({ eventId }: { eventId: string }) {
         {pending && <p role="status" className="text-sm text-primary-light">Generating analysis, please wait...</p>}
         {state.message && <p role="alert" className="text-sm text-red-700">{state.message}</p>}
       </form>
-      {state.text && !pending && <div className="space-y-2" aria-live="polite">
+      {state.report && !pending && <div className="space-y-4" aria-live="polite">
         <h3 className="font-semibold text-primary">Most recent analysis</h3>
-        <p className="whitespace-pre-wrap text-sm text-primary-light">{state.text}</p>
+        <p className="text-sm text-primary-light">AI-generated insights can be inaccurate. Check them against your records.</p>
+        {([
+          ["Overall performance", state.report.summary],
+          ["Strengths", state.report.strengths],
+          ["Areas for improvement", state.report.improvements],
+          ["Attendance", state.report.attendance],
+          ["Revenue", state.report.revenue],
+          ["Audience engagement", state.report.engagement],
+        ] as const).map(([title, text]) => (
+          <section key={title}>
+            <h4 className="font-semibold text-primary">{title}</h4>
+            <p className="whitespace-pre-wrap text-sm text-primary-light">{text}</p>
+          </section>
+        ))}
       </div>}
     </section>
   );

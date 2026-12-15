@@ -1,7 +1,7 @@
 import { isCurrency } from "../onboarding/event-settings-rules.ts";
 
 export const METRIC_FIELDS = [
-  "attendance", "capacity", "ticketsSold", "revenue",
+  "attendance", "capacity", "ticketsSold", "revenue", "engagedAttendees",
   "ageUnder18", "age18to24", "age25to34", "age35to44", "age45to54", "age55plus",
 ] as const;
 
@@ -21,7 +21,7 @@ export function readAnalysisForm(form: FormData): AnalysisInput {
   return {
     endedAt: field("endedAt"), startOffset: field("startOffset"), currency: field("currency"),
     attendance: field("attendance"), capacity: field("capacity"),
-    ticketsSold: field("ticketsSold"), revenue: field("revenue"),
+    ticketsSold: field("ticketsSold"), revenue: field("revenue"), engagedAttendees: field("engagedAttendees"),
     ageUnder18: field("ageUnder18"), age18to24: field("age18to24"),
     age25to34: field("age25to34"), age35to44: field("age35to44"),
     age45to54: field("age45to54"), age55plus: field("age55plus"),
@@ -71,6 +71,10 @@ export function validateAnalysis(
   const ageTotal = ages.reduce((total, field) => total + (metrics[field] ?? 0), 0);
   if (metrics.attendance !== undefined && ageTotal > metrics.attendance) {
     errors.metrics = "The age-group total cannot exceed actual attendance.";
+  }
+  if (metrics.attendance !== undefined && metrics.engagedAttendees !== undefined &&
+      metrics.engagedAttendees > metrics.attendance) {
+    errors.engagedAttendees = "Engaged attendees cannot exceed actual attendance.";
   }
   if (event.expected_attendance !== null) metrics.expectedAttendance = event.expected_attendance;
   return { errors, metrics };

@@ -24,7 +24,11 @@ the future; the organizer is responsible for providing the actual end time
 and the correct offset, including daylight saving time. Existing event start
 times have no stored time zone. Expected
 attendance is included as a separate planned value, never as actual attendance.
-The submitted metrics and generated analysis are not persisted.
+The optional engagement count is the number of distinct attendees who
+participated in at least one event activity. The analysis covers overall
+performance, strengths, improvements, attendance, revenue and engagement;
+it identifies missing data rather than assuming results. The submitted metrics
+and generated analysis are not persisted.
 
 Only the entered numbers, currency code, and saved expected attendance are sent
 to Google; the event name, location and description are not. Google's Gemini
