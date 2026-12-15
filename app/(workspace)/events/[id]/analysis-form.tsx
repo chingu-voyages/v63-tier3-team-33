@@ -54,7 +54,7 @@ export function AnalysisForm({ event, initialReport }: {
     <section className="space-y-4 rounded-2xl border border-line-strong bg-white p-5 shadow-sm sm:p-8">
       <h2 className="text-xl font-bold text-primary">Post-event AI analysis</h2>
       <p className="text-sm text-primary-light">After the event ends, enter its actual end time and any available totals. Your report and submitted metrics are saved. Generating a new report replaces the previous report.</p>
-      <p className="text-sm text-primary-light">Only the numbers below, expected attendance if set, and the event&apos;s name and description are sent to Google Gemini, so recommendations fit your event. Google may use free-tier submissions to improve its products, and human reviewers may process them. Do not enter sensitive, personal or confidential data.</p>
+      <p className="text-sm text-primary-light">Only the numbers below and expected attendance, if set, are sent to Google Gemini. Google may use free-tier submissions to improve its products, and human reviewers may process them. Do not enter sensitive, personal or confidential data.</p>
       <form action={action} className="space-y-5">
         <label className="block text-sm font-medium text-primary">
           Actual event end (UTC)
@@ -92,7 +92,7 @@ export function AnalysisForm({ event, initialReport }: {
         <label className="flex items-start gap-2 text-sm text-primary">
           <input className="mt-1" type="checkbox" name="consent" required checked={values.consent}
             onChange={(e) => set("consent", e.target.checked)} />
-          <span>I am authorized to share these aggregate numbers and the event&apos;s name and description with Google for analysis.</span>
+          <span>I am authorized to share these aggregate numbers with Google for analysis.</span>
         </label>
         {state.errors?.consent && <p role="alert" className="text-sm text-red-700">{state.errors.consent}</p>}
         <button type="submit" disabled={pending} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">

@@ -22,7 +22,7 @@ export async function analyzeEvent(id: string, previous: AnalysisState, form: Fo
   const { errors, metrics } = validateAnalysis(readAnalysisForm(form), event, new Date());
   if (Object.keys(errors).length) return { saved: previous.saved, errors };
 
-  const result = await generateAnalysis(metrics, event, process.env.NEXT_GEMINI_API_KEY);
+  const result = await generateAnalysis(metrics, process.env.NEXT_GEMINI_API_KEY);
   if (result.ok) {
     let saved: SavedAnalysis;
     try {

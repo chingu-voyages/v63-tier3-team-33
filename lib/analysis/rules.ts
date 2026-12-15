@@ -49,7 +49,7 @@ export function validateAnalysis(
 ): { errors: AnalysisErrors; metrics: AnalysisMetrics } {
   const errors: AnalysisErrors = validateEventEnd(input.endedAt, input.startOffset, event, now);
   const metrics: AnalysisMetrics = {};
-  if (!input.consent) errors.consent = "Confirm that you can share these numbers and the event's name and description with Google.";
+  if (!input.consent) errors.consent = "Confirm that you can share these aggregates with Google.";
   if (!METRIC_FIELDS.some((field) => input[field])) errors.metrics = "Enter at least one post-event metric.";
 
   for (const field of METRIC_FIELDS) {

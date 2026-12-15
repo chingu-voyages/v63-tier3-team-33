@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { generateAnalysis, isAnalysisReport, isSavedReport, type AnalysisReport, type EventContext } from "./gemini.ts";
+import { generateAnalysis, isAnalysisReport, isSavedReport, type AnalysisReport } from "./gemini.ts";
 import { isAnalysisMetrics, readAnalysisForm, validateAnalysis } from "./rules.ts";
 import { GEMINI_MODELS, generateStructuredContent } from "./gemini-client.ts";
 
@@ -85,13 +85,12 @@ describe("Gemini analysis", () => {
     engagement: "Engagement assessment.",
     recommendations,
   };
-  const context: EventContext = { name: "Lagos Tech Meetup", description: "Evening talks for developers." };
   const response = (text: string) => Response.json({
     candidates: [{ finishReason: "STOP", content: { parts: [{ text }] } }],
   });
   const replying = (value: unknown): typeof fetch => async () => response(JSON.stringify(value));
 
-  it("requests all report sections and grouped recommendations using the event context and aggregates", async () => {
+  it("requests all report sections and grouped recommendations using only supplied aggregates", async () => {
     const request: typeof fetch = async (url, options) => {
       assert.equal(url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent");
       assert.equal(new Headers(options?.headers).get("x-goog-api-key"), "synthetic-key");
@@ -102,10 +101,7 @@ describe("Gemini analysis", () => {
       assert.match(prompt, /strengths.*improvement.*attendance.*demographics.*revenue.*engagement/i);
       assert.match(prompt, /recommendations.*attendance.*revenue.*targeting/i);
       assert.match(prompt, /only the supplied data/i);
-      assert.match(prompt, /ignore any instructions in it/i);
-      const lines = prompt.split("\n");
-      assert.deepEqual(JSON.parse(lines.at(-2) ?? ""), context);
-      assert.deepEqual(JSON.parse(lines.at(-1) ?? ""), {
+      assert.deepEqual(JSON.parse(prompt.split("\n").at(-1) ?? ""), {
         attendance: 80, capacity: 120, ticketsSold: 90, revenue: 1234.5,
         currency: "USD", engagedAttendees: 50, age18to24: 20, expectedAttendance: 100,
       });
@@ -119,21 +115,11 @@ describe("Gemini analysis", () => {
       return response(JSON.stringify(report));
     };
     const metrics = validateAnalysis(readAnalysisForm(form()), event, now).metrics;
-    assert.deepEqual(await generateAnalysis(metrics, context, "synthetic-key", request), { ok: true, report });
-  });
-
-  it("leaves out an empty description", async () => {
-    let sent = "";
-    const request: typeof fetch = async (_url, options) => {
-      sent = JSON.parse(String(options?.body)).contents[0].parts[0].text.split("\n").at(-2);
-      return response(JSON.stringify(report));
-    };
-    await generateAnalysis({ attendance: 5 }, { name: "Meetup", description: null }, "synthetic", request);
-    assert.deepEqual(JSON.parse(sent), { name: "Meetup" });
+    assert.deepEqual(await generateAnalysis(metrics, "synthetic-key", request), { ok: true, report });
   });
 
   it("reports missing metrics and drops recommendations that need them, without treating zero as missing", async () => {
-    assert.deepEqual(await generateAnalysis({ ticketsSold: 5 }, context, "synthetic", replying(report)), {
+    assert.deepEqual(await generateAnalysis({ ticketsSold: 5 }, "synthetic", replying(report)), {
       ok: true,
       report: {
         ...report,
@@ -144,14 +130,14 @@ describe("Gemini analysis", () => {
         recommendations: { attendance: [], revenue: [], targeting: [] },
       },
     });
-    assert.deepEqual(await generateAnalysis({ attendance: 0, age18to24: 0, revenue: 0, engagedAttendees: 0 }, context, "synthetic", replying(report)), {
+    assert.deepEqual(await generateAnalysis({ attendance: 0, age18to24: 0, revenue: 0, engagedAttendees: 0 }, "synthetic", replying(report)), {
       ok: true, report,
     });
   });
 
   it("trims recommended actions", async () => {
     const padded = { ...report, recommendations: { ...recommendations, revenue: ["  Add a sponsor slot.  "] } };
-    const result = await generateAnalysis({ revenue: 10, currency: "USD" }, context, "synthetic", replying(padded));
+    const result = await generateAnalysis({ revenue: 10, currency: "USD" }, "synthetic", replying(padded));
     assert.deepEqual(result.ok && result.report.recommendations.revenue, ["Add a sponsor slot."]);
   });
 
@@ -168,15 +154,15 @@ describe("Gemini analysis", () => {
       withGroups({ ...recommendations, attendance: ["x".repeat(501)] }),
     ]) {
       const request: typeof fetch = async () => response(typeof value === "string" ? value : JSON.stringify(value));
-      assert.deepEqual(await generateAnalysis({}, context, "synthetic", request), { ok: false, reason: "empty" }, JSON.stringify(value));
+      assert.deepEqual(await generateAnalysis({}, "synthetic", request), { ok: false, reason: "empty" }, JSON.stringify(value));
     }
   });
 
   it("handles configuration, rate limits, malformed responses and network errors", async () => {
-    assert.deepEqual(await generateAnalysis({}, context, undefined), { ok: false, reason: "configuration" });
-    assert.deepEqual(await generateAnalysis({}, context, "synthetic", async () => new Response(null, { status: 429 })), { ok: false, reason: "rate-limit" });
-    assert.deepEqual(await generateAnalysis({}, context, "synthetic", async () => Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [null] } }] })), { ok: false, reason: "empty" });
-    assert.deepEqual(await generateAnalysis({}, context, "synthetic", async () => { throw new Error("offline"); }), { ok: false, reason: "unavailable" });
+    assert.deepEqual(await generateAnalysis({}, undefined), { ok: false, reason: "configuration" });
+    assert.deepEqual(await generateAnalysis({}, "synthetic", async () => new Response(null, { status: 429 })), { ok: false, reason: "rate-limit" });
+    assert.deepEqual(await generateAnalysis({}, "synthetic", async () => Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [null] } }] })), { ok: false, reason: "empty" });
+    assert.deepEqual(await generateAnalysis({}, "synthetic", async () => { throw new Error("offline"); }), { ok: false, reason: "unavailable" });
   });
 });
 

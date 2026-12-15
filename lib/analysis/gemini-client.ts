@@ -26,7 +26,7 @@ export async function generateStructuredContent<T>(
   const properties: Record<string, object> = Array.isArray(fields)
     ? Object.fromEntries(fields.map((field) => [field, { type: "string" }]))
     : { ...fields };
-  const body = JSON.stringify({
+  const payload = JSON.stringify({
     contents: [{ parts: [{ text: prompt }] }],
     generationConfig: {
       responseMimeType: "application/json",
@@ -39,7 +39,7 @@ export async function generateStructuredContent<T>(
       response = await request(`https://generativelanguage.googleapis.com/v1beta/models/${name}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body,
+        body: payload,
         signal: AbortSignal.timeout(timeoutMs),
         cache: "no-store",
       });
@@ -56,18 +56,18 @@ export async function generateStructuredContent<T>(
     console.error(`[gemini] Request failed with HTTP ${response.status}.`);
     return { ok: false, reason: response.status === 429 ? "rate-limit" : "unavailable" };
   }
-  let json: unknown;
+  let body: unknown;
   try {
-    json = await response.json();
+    body = await response.json();
   } catch {
     console.error("[gemini] Invalid response JSON.");
     return { ok: false, reason: "empty" };
   }
-  if (!json || typeof json !== "object" || !("candidates" in json) || !Array.isArray(json.candidates)) {
+  if (!body || typeof body !== "object" || !("candidates" in body) || !Array.isArray(body.candidates)) {
     console.error("[gemini] Response has no candidates.");
     return { ok: false, reason: "empty" };
   }
-  const candidate: unknown = json.candidates[0];
+  const candidate: unknown = body.candidates[0];
   if (!candidate || typeof candidate !== "object" || !("finishReason" in candidate) ||
       !("content" in candidate) ||
       !candidate.content || typeof candidate.content !== "object" ||
