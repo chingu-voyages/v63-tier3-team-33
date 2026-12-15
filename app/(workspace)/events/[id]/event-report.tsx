@@ -1,4 +1,5 @@
 import type { SavedAnalysis } from "@/lib/analysis/data";
+import { RECOMMENDATION_GROUPS, type RecommendationGroup, type Recommendations } from "@/lib/analysis/gemini";
 import type { MetricField } from "@/lib/analysis/rules";
 import type { EventRecord } from "@/lib/events/data";
 
@@ -12,6 +13,21 @@ const ageGroups: { field: MetricField; label: string }[] = [
   { field: "age45to54", label: "45–54" },
   { field: "age55plus", label: "55 and over" },
 ];
+
+const recommendationGroups: Record<RecommendationGroup, { title: string; missing: string }> = {
+  attendance: {
+    title: "Increase attendance",
+    missing: "Actual attendance wasn't provided. Add it to get attendance recommendations.",
+  },
+  revenue: {
+    title: "Improve revenue",
+    missing: "Revenue wasn't provided. Add it to get revenue recommendations.",
+  },
+  targeting: {
+    title: "Audience targeting",
+    missing: "Attendance by age wasn't provided. Add it to get targeting recommendations.",
+  },
+};
 
 export function EventReport({ event, analysis }: { event: EventOverview; analysis: SavedAnalysis }) {
   const { metrics, report } = analysis;
@@ -28,7 +44,6 @@ export function EventReport({ event, analysis }: { event: EventOverview; analysi
     ["Demographics analysis", report.demographics],
     ["Revenue analysis", report.revenue],
     ["Audience engagement", report.engagement],
-    ["Recommendations", report.recommendations],
   ];
 
   return (
@@ -82,6 +97,34 @@ export function EventReport({ event, analysis }: { event: EventOverview; analysi
           ))}
         </div>
       </section>
+      <section aria-labelledby="report-recommendations">
+        <h3 id="report-recommendations" className="font-semibold text-primary">Recommendations</h3>
+        <p className="mt-1 text-sm text-primary-light">Ideas to try at your next event, based on the numbers above.</p>
+        {typeof report.recommendations === "string" ? (
+          <p className="mt-3 whitespace-pre-wrap break-words rounded-xl border border-line-strong p-4 text-sm text-primary-light">{report.recommendations}</p>
+        ) : <RecommendationLists recommendations={report.recommendations} />}
+      </section>
     </section>
+  );
+}
+
+function RecommendationLists({ recommendations }: { recommendations: Recommendations }) {
+  return (
+    <div className="mt-3 grid gap-4 lg:grid-cols-3">
+      {RECOMMENDATION_GROUPS.map((group) => {
+        const { title, missing } = recommendationGroups[group];
+        const actions = recommendations[group];
+        return (
+          <section key={group} aria-labelledby={`recommendations-${group}`} className="rounded-xl border border-line-strong p-4">
+            <h4 id={`recommendations-${group}`} className="text-sm font-semibold text-primary">{title}</h4>
+            {actions.length ? (
+              <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-primary-light">
+                {actions.map((action, index) => <li key={index} className="break-words">{action}</li>)}
+              </ul>
+            ) : <p className="mt-2 text-sm text-primary-light">{missing}</p>}
+          </section>
+        );
+      })}
+    </div>
   );
 }

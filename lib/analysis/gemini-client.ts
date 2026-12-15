@@ -1,14 +1,20 @@
 export type GeminiFailure = "configuration" | "rate-limit" | "unavailable" | "empty";
 
+// A list of field names means every field is a string. Pass a map of JSON schemas for other shapes.
+export type ResponseFields = readonly string[] | Readonly<Record<string, object>>;
+
 export async function generateStructuredContent<T>(
   prompt: string,
-  fields: readonly string[],
+  fields: ResponseFields,
   isValid: (value: unknown) => value is T,
   apiKey: string | undefined,
   request: typeof fetch = fetch,
   preservePartial = false,
 ): Promise<{ ok: true; value: T } | { ok: false; reason: GeminiFailure; generatedText?: string }> {
   if (!apiKey) return { ok: false, reason: "configuration" };
+  const properties: Record<string, object> = Array.isArray(fields)
+    ? Object.fromEntries(fields.map((field) => [field, { type: "string" }]))
+    : { ...fields };
   let response: Response;
   try {
     response = await request("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
@@ -20,8 +26,8 @@ export async function generateStructuredContent<T>(
           responseMimeType: "application/json",
           responseJsonSchema: {
             type: "object",
-            properties: Object.fromEntries(fields.map((field) => [field, { type: "string" }])),
-            required: [...fields],
+            properties,
+            required: Object.keys(properties),
           },
         },
       }),

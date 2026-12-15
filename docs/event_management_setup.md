@@ -47,14 +47,20 @@ The optional engagement count is the number of distinct attendees who
 participated in at least one event activity. The analysis covers overall
 performance, strengths, improvements, attendance, demographics, revenue,
 engagement and recommendations; it identifies missing data rather than
-assuming results. The event dashboard displays submitted numbers separately
+assuming results. Recommendations are grouped into increasing attendance,
+improving revenue and audience targeting, with two to four actions each that
+cite the submitted figures. A group stays empty, with a note asking for the
+missing data, when actual attendance, revenue or the age breakdown wasn't
+entered. Reports saved before grouped recommendations still show their single
+recommendations paragraph. The event dashboard displays submitted numbers separately
 from AI insights. The latest report and its submitted metrics are saved together
 and can be reviewed later; generating another report replaces both. Deleting
 the event deletes its report. Database row-level security restricts report
 access to the event's authorized owner.
 
-Only the entered numbers, currency code, and saved expected attendance are sent
-to Google; the event name, location and description are not. Google's Gemini
+Only the entered numbers, currency code, saved expected attendance, and the
+event's name and description are sent to Google, so recommendations fit the
+kind of event; the event's date, time and location are not. Google's Gemini
 free tier may use submissions to improve its products, and human reviewers may
 process them. Organizers must have permission to share the aggregate data and
 should not submit sensitive, personal or confidential information. See Google's
