@@ -21,7 +21,7 @@ export default function Home() {
         </Link>
         <GuestButton className="rounded-lg border border-brand-200 bg-white px-6 py-3 text-brand-700 hover:bg-brand-100" />
       </div>
-      <p className="max-w-sm text-sm text-zinc-500">Not ready to sign up? Try it as a guest with sample events.</p>
+      <p className="max-w-sm text-sm text-zinc-500">Not ready to sign up? Try the demo with sample events.</p>
     </main>
   );
 }

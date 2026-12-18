@@ -120,7 +120,7 @@ export function accountTypeMismatch(selected: string, actualRole: string): strin
 
 // --- Anonymous sessions -------------------------------------------------------
 //
-// "Try as guest" (SCRUM-33) creates a throwaway organizer account on the server
+// "Try the demo" (SCRUM-33) creates a throwaway organizer account on the server
 // (see lib/trial), not a Supabase anonymous sign-in.
 //
 // Why not Supabase "anonymous sign-ins"? Those users get the same `authenticated`

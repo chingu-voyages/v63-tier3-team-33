@@ -1,6 +1,6 @@
 # Sign-in: behaviour and dashboard setup
 
-Email and password sign-in, Remember Me, Try as guest and sign-out.
+Email and password sign-in, Remember Me, Try the demo and sign-out.
 Supabase Auth checks the password (it stores only a hash) and does the rate
 limiting. Our code is in `app/(auth)/sign-in-actions.ts`, with the testable
 rules in `lib/auth/signin.ts`.
@@ -15,7 +15,7 @@ role read from public.profiles (never from the token)
    ▼
 manager → /onboarding/organisation      guest, admin → /dashboard
 
-Try as guest ──► new trial organizer account + sample data ──► /dashboard
+Try the demo ──► new trial organizer account + sample data ──► /dashboard
 ```
 
 ## Who handles each requirement
@@ -82,15 +82,15 @@ Supabase default (`global`) would also sign the user out of their phone and
 every other device, which people don't expect from a Sign Out button. (A
 password reset still signs out every device.)
 
-## Try as guest (guest trial)
+## Try the demo (guest trial)
 
 The brief asks for "a guest log in that allows for a trial use of the
-application". **Try as guest** (on the home page and the sign-in page) gives
+application". **Try the demo** (on the home page and the sign-in page) gives
 each visitor their own throwaway organizer account, so they can use the real
 app without signing up. The code is in `lib/trial/`.
 
 ```
-Try as guest ──► continueAsGuest()
+Try the demo ──► continueAsGuest()
    │   already signed in (real account or trial) ──► their own home, no new trial
    ▼
 delete trials older than 24 hours; if 50 are still active ──► "try again in a few minutes"
@@ -105,7 +105,7 @@ results, 2 with AI reports, 2 upcoming events to promote ──► /dashboard
 
 In the workspace, a banner offers **Reset sample data** (switches the browser
 to a fresh trial with the original samples and deletes the old one) and **End
-trial** (signs out and deletes the account). Deleting the account removes its organisation, events, reports and
+demo** (signs out and deletes the account). Deleting the account removes its organisation, events, reports and
 comparison data (every table cascades), and the code removes any uploaded logo
 first. Trials that aren't ended are deleted 24 hours after they start, the
 next time someone starts a trial.
@@ -117,7 +117,7 @@ next time someone starts a trial.
 - The trial flag is stored in the account's `app_metadata`, which only the
   server can change. (`user_metadata` is editable by the user, so it is never
   used for this.)
-- Reset and End trial check that the account really is a trial before changing
+- Reset and End demo check that the account really is a trial before changing
   anything, so they can never touch a real account.
 - There's no AI generation limit for trials. They share the app's Gemini free
   tier.
@@ -129,7 +129,7 @@ only read in `lib/supabase/admin.ts`, only used by `lib/trial/accounts.ts` (a
 unit test checks this), and it must never have a `NEXT_PUBLIC_` prefix. It's
 used for Auth and logo files only: in this project its database role has no
 table grants, so the sample data is inserted through the trial user's own
-session and Row Level Security applies to it like any other organizer. Without it, Try as guest shows "The guest trial isn't
+session and Row Level Security applies to it like any other organizer. Without it, Try the demo shows "The guest trial isn't
 available right now".
 
 **Why not Supabase "anonymous sign-ins"?** Those users get the same

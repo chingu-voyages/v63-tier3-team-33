@@ -24,11 +24,11 @@ export function TrialControls() {
         <form
           action={endAction}
           onSubmit={(event) => {
-            if (!window.confirm("End the trial? Your guest workspace and everything in it will be deleted.")) event.preventDefault();
+            if (!window.confirm("End the demo? Your demo workspace and everything in it will be deleted.")) event.preventDefault();
           }}
         >
           <button type="submit" disabled={busy} className={`${buttonClass} border-amber-300 bg-white text-amber-900 hover:bg-amber-100`}>
-            {ending ? "Ending…" : "End trial"}
+            {ending ? "Ending…" : "End demo"}
           </button>
         </form>
         <Link href="/sign-up" className={`${buttonClass} border-brand-600 bg-brand-600 text-white hover:bg-brand-700`}>

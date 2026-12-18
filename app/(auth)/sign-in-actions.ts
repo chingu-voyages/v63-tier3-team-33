@@ -1,6 +1,6 @@
 "use server";
 
-// Email + password sign-in, sign-out (SCRUM-10) and "Try as guest" (SCRUM-33).
+// Email + password sign-in, sign-out (SCRUM-10) and "Try the demo" (SCRUM-33).
 //
 // Supabase Auth checks the password (it stores only a hash) and rate-limits
 // attempts per IP. We add validation, the account-type check, the
@@ -98,7 +98,7 @@ export async function signOut(): Promise<void> {
 export type GuestState = { message?: string };
 
 /**
- * "Try as guest" starts a guest trial (SCRUM-33): a throwaway organizer account
+ * "Try the demo" starts a guest trial (SCRUM-33): a throwaway organizer account
  * with sample data, deleted after 24 hours (see lib/trial). Someone already
  * signed in, including to a trial, goes to their own home instead, so a second
  * click doesn't create another trial. Anonymous Supabase sessions are never

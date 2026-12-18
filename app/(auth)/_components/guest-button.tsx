@@ -14,7 +14,7 @@ export function GuestButton({ className = "", fullWidth = false }: { className?:
         disabled={pending}
         className={`w-full font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-wait disabled:opacity-70 ${className}`}
       >
-        {pending ? "Setting up your sample workspace…" : "Try as guest"}
+        {pending ? "Setting up your demo…" : "Try the demo"}
       </button>
     </form>
   );
