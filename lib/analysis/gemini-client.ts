@@ -1,37 +1,57 @@
 export type GeminiFailure = "configuration" | "rate-limit" | "unavailable" | "empty";
 
+// The newest model is often overloaded on the free tier: it either answers 503
+// or hangs. When it's busy (rate limited, a server error or no answer in time),
+// the same request goes to the next model, which has its own free-tier limits.
+// The shorter first timeout keeps the worst case at 90 seconds.
+export const GEMINI_MODELS = [
+  { name: "gemini-3.8-flash", timeoutMs: 30000 },
+  { name: "gemini-3.5-flash", timeoutMs: 60000 },
+] as const;
+
+const isBusy = (status: number) => status === 429 || status >= 500;
+
+// A list of field names means every field is a string. Pass a map of JSON schemas for other shapes.
+export type ResponseFields = readonly string[] | Readonly<Record<string, object>>;
+
 export async function generateStructuredContent<T>(
   prompt: string,
-  fields: readonly string[],
+  fields: ResponseFields,
   isValid: (value: unknown) => value is T,
   apiKey: string | undefined,
   request: typeof fetch = fetch,
   preservePartial = false,
 ): Promise<{ ok: true; value: T } | { ok: false; reason: GeminiFailure; generatedText?: string }> {
   if (!apiKey) return { ok: false, reason: "configuration" };
-  let response: Response;
-  try {
-    response = await request("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseJsonSchema: {
-            type: "object",
-            properties: Object.fromEntries(fields.map((field) => [field, { type: "string" }])),
-            required: [...fields],
-          },
-        },
-      }),
-      signal: AbortSignal.timeout(60000),
-      cache: "no-store",
-    });
-  } catch {
-    console.error("[gemini] Request failed or timed out.");
-    return { ok: false, reason: "unavailable" };
+  const properties: Record<string, object> = Array.isArray(fields)
+    ? Object.fromEntries(fields.map((field) => [field, { type: "string" }]))
+    : { ...fields };
+  const payload = JSON.stringify({
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseJsonSchema: { type: "object", properties, required: Object.keys(properties) },
+    },
+  });
+  let response: Response | undefined;
+  for (const { name, timeoutMs } of GEMINI_MODELS) {
+    try {
+      response = await request(`https://generativelanguage.googleapis.com/v1beta/models/${name}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: payload,
+        signal: AbortSignal.timeout(timeoutMs),
+        cache: "no-store",
+      });
+    } catch {
+      console.error(`[gemini] Request to ${name} failed or timed out.`);
+      response = undefined;
+      continue;
+    }
+    if (response.ok || !isBusy(response.status)) break;
+    console.error(`[gemini] ${name} is busy (HTTP ${response.status}).`);
   }
+  if (!response) return { ok: false, reason: "unavailable" };
   if (!response.ok) {
     console.error(`[gemini] Request failed with HTTP ${response.status}.`);
     return { ok: false, reason: response.status === 429 ? "rate-limit" : "unavailable" };

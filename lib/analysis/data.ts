@@ -1,11 +1,11 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { isAnalysisReport, type AnalysisReport } from "./gemini";
+import { isSavedReport, type AnalysisReport, type SavedReport } from "./gemini";
 import { isAnalysisMetrics, type AnalysisMetrics } from "./rules";
 
 export type SavedAnalysis = {
   metrics: AnalysisMetrics;
-  report: AnalysisReport;
+  report: SavedReport;
   generatedAt: string;
 };
 
@@ -16,7 +16,7 @@ export async function getAnalysis(eventId: string): Promise<SavedAnalysis | null
     .maybeSingle<{ metrics: unknown; report: unknown; generated_at: unknown }>();
   if (error) throw new Error(`Could not load event report: ${error.message}`);
   if (!data) return null;
-  if (!isAnalysisMetrics(data.metrics) || !isAnalysisReport(data.report) ||
+  if (!isAnalysisMetrics(data.metrics) || !isSavedReport(data.report) ||
       typeof data.generated_at !== "string" || !Number.isFinite(Date.parse(data.generated_at))) {
     throw new Error("Could not load event report: invalid saved data.");
   }
