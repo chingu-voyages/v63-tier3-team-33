@@ -5,6 +5,7 @@ import { oauthErrorMessage } from "@/lib/auth/oauth";
 import { AuthCard } from "../_components/auth-card";
 import { FormAlert } from "../_components/form";
 import { GoogleButton } from "../_components/google-button";
+import { GuestButton } from "../_components/guest-button";
 import { LogInIcon } from "../_components/icons";
 import { Logo } from "../_components/logo";
 import { SignInForm } from "./sign-in-form";
@@ -28,6 +29,10 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
           </Suspense>
           <GoogleButton />
           <SignInForm />
+          <div className="space-y-2 border-t border-slate-200 pt-5 text-center">
+            <GuestButton fullWidth className="h-12 rounded-xl border border-brand-200 bg-brand-50 px-4 text-sm text-brand-700 hover:bg-brand-100" />
+            <p className="text-xs text-slate-500">Explore with sample events. No account needed.</p>
+          </div>
         </div>
         <p className="mt-6 text-center text-sm text-slate-500">
           New to EventPlanner?{" "}

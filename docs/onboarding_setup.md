@@ -40,7 +40,7 @@ Saving Step 1 again updates the same row, and leaves the branding alone. Saving
 Step 2 with a new logo uploads it first, then deletes the logo it replaces, but
 only after the row points at the new one.
 
-When an Organizer signs in (password, Google, or Continue as Guest), they land on
+When an Organizer signs in (password or Google), they land on
 their next unfinished step. Finished steps aren't repeated. Other roles still go
 to their own home page.
 

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Sidebar } from "@/app/_components/sidebar/sidebar";
 import { SignOutButton } from "@/app/_components/sign-out-button";
+import { TrialBanner } from "@/app/_components/trial-banner";
 
 function SidebarFallback() {
   return (
@@ -17,7 +18,12 @@ export default function WorkspaceLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={<SidebarFallback />}>
         <Sidebar signOutControl={<SignOutButton />} />
       </Suspense>
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1">
+        <Suspense fallback={null}>
+          <TrialBanner />
+        </Suspense>
+        {children}
+      </div>
     </div>
   );
 }
