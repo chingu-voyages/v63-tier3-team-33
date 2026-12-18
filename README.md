@@ -92,7 +92,8 @@ application test suite or development server.
 
 ## Our Team
 
-- Teammate name: Djombissi Mintsa Steve Daniels / [Github.com/DMSD/003](https://github.com/DMSD003) 
-- Teammate name: Mikey Nichols / [mnichols08](https://github.com/mnichols08) / [LinkedIn](https://linkedin.com/in/mnix-dev)
-- Teammate name: Nadiia Lashtun / [GitHub](https://github.com/NadiiaLashtun) / [LinkedIn](https://www.linkedin.com/in/lashtun)
-- Teammate name Stanley Eze: [GitHub](https://github.com/Bigstan0) / [LinkedIn](https://linkedin.com/in/stanleyeze01)
+- Djombissi Mintsa Steve Daniels / [GitHub](https://github.com/DMSD003)
+- Keside Ezeala / [GitHub](https://github.com/kcde) / [LinkedIn](https://www.linkedin.com/in/keside)
+- Mikey Nichols / [GitHub](https://github.com/mnichols08) / [LinkedIn](https://linkedin.com/in/mnix-dev)
+- Nadiia Lashtun / [GitHub](https://github.com/NadiiaLashtun) / [LinkedIn](https://www.linkedin.com/in/lashtun)
+- Stanley Eze / [GitHub](https://github.com/Bigstan0) / [LinkedIn](https://linkedin.com/in/stanleyeze01)
