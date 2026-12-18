@@ -49,9 +49,9 @@ async function Content({ params, searchParams }: Props) {
             <div className="sm:col-span-2"><dt className="font-semibold text-primary">Description</dt><dd className="mt-1 whitespace-pre-wrap text-primary-light">{event.description || "No description provided."}</dd></div>
           </dl>
         </section>
-        <ComparisonForm key={event.id} eventId={event.id} saved={comparison} reportAttendance={report?.metrics.attendance} />
-        <PromotionForm key={event.id} eventId={event.id} />
-        <AnalysisForm key={event.id} event={{
+        <ComparisonForm key={`comparison-${event.id}`} eventId={event.id} saved={comparison} reportAttendance={report?.metrics.attendance} />
+        <PromotionForm key={`promotion-${event.id}`} eventId={event.id} />
+        <AnalysisForm key={`analysis-${event.id}`} event={{
           id: event.id, name: event.name, event_date: event.event_date,
           event_time: event.event_time, location: event.location,
         }} initialReport={report} />
