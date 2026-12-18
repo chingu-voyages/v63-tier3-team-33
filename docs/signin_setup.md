@@ -1,6 +1,6 @@
 # Sign-in: behaviour and dashboard setup
 
-Email and password sign-in, Remember Me, Continue as Guest and sign-out.
+Email and password sign-in, Remember Me, Try as guest and sign-out.
 Supabase Auth checks the password (it stores only a hash) and does the rate
 limiting. Our code is in `app/(auth)/sign-in-actions.ts`, with the testable
 rules in `lib/auth/signin.ts`.
@@ -15,7 +15,7 @@ role read from public.profiles (never from the token)
    ▼
 manager → /onboarding/organisation      guest, admin → /dashboard
 
-Continue as Guest ──► /demo (public, sample data, NO session)
+Try as guest ──► new trial organizer account + sample data ──► /dashboard
 ```
 
 ## Who handles each requirement
@@ -82,24 +82,68 @@ Supabase default (`global`) would also sign the user out of their phone and
 every other device, which people don't expect from a Sign Out button. (A
 password reset still signs out every device.)
 
-## Continue as Guest
+## Try as guest (guest trial)
 
-Guest access is the public **`/demo`** page. It creates **no session** and reads
-**no database tables**; it renders made-up data from `lib/demo/sample-data.ts`.
-So a guest can't reach any organisation's private information, because there is
-no route from the demo to it. A unit test fails if anything under `lib/demo`
-imports Supabase.
+The brief asks for "a guest log in that allows for a trial use of the
+application". **Try as guest** (on the home page and the sign-in page) gives
+each visitor their own throwaway organizer account, so they can use the real
+app without signing up. The code is in `lib/trial/`.
 
-Why not Supabase "anonymous sign-ins"? Those users get the same `authenticated`
-database role as real accounts (so every `to authenticated` policy would apply
-to them), and the endpoint lets anyone create database rows. Keep **Anonymous
-sign-ins** switched **off** in the dashboard. As a safety net `requireUser()`
-rejects any anonymous session, in case it is ever turned on.
+```
+Try as guest ──► continueAsGuest()
+   │   already signed in (real account or trial) ──► their own home, no new trial
+   ▼
+delete trials older than 24 hours; if 50 are still active ──► "try again in a few minutes"
+   ▼
+create the account on the server (no email is sent, no password)
+   ▼
+sign this browser in (session cookie, ends when the browser closes)
+   ▼
+add sample data as that user: organisation + branding, 3 past events with
+results, 2 with AI reports, 2 upcoming events to promote ──► /dashboard
+```
+
+In the workspace, a banner offers **Reset sample data** (switches the browser
+to a fresh trial with the original samples and deletes the old one) and **End
+trial** (signs out and deletes the account). Deleting the account removes its organisation, events, reports and
+comparison data (every table cascades), and the code removes any uploaded logo
+first. Trials that aren't ended are deleted 24 hours after they start, the
+next time someone starts a trial.
+
+**Keeping it safe**
+
+- Each trial is a normal organizer account, so the existing Row Level Security
+  keeps every trial's data separate from other trials and real organisations.
+- The trial flag is stored in the account's `app_metadata`, which only the
+  server can change. (`user_metadata` is editable by the user, so it is never
+  used for this.)
+- Reset and End trial check that the account really is a trial before changing
+  anything, so they can never touch a real account.
+- There's no AI generation limit for trials. They share the app's Gemini free
+  tier.
+
+**Secret key.** Creating, signing in and deleting accounts needs the Supabase
+**secret key** (`sb_secret_…`, Project Settings > API Keys). Put it in `.env`
+as `SUPABASE_SECRET_KEY` and in the deployment's environment variables. It's
+only read in `lib/supabase/admin.ts`, only used by `lib/trial/accounts.ts` (a
+unit test checks this), and it must never have a `NEXT_PUBLIC_` prefix. It's
+used for Auth and logo files only: in this project its database role has no
+table grants, so the sample data is inserted through the trial user's own
+session and Row Level Security applies to it like any other organizer. Without it, Try as guest shows "The guest trial isn't
+available right now".
+
+**Why not Supabase "anonymous sign-ins"?** Those users get the same
+`authenticated` database role as real accounts (so every `to authenticated`
+policy would apply to them), and the public endpoint lets anyone create
+accounts and rows. Trial accounts are only created by our server, which caps
+how many exist. Keep **Anonymous sign-ins** switched **off** in the dashboard.
+As a safety net `requireUser()` rejects any anonymous session, in case it is
+ever turned on.
 
 ## Not covered here
 
 - **Google sign-in** is SCRUM-12.
 - **Forgot Password** is described in `docs/auth_setup.md`.
 - **The sign-in page itself**: account-type selector, Remember Me checkbox,
-  Continue as Guest button and the CAPTCHA widget are frontend work calling the
+  and the CAPTCHA widget are frontend work calling the
   actions above.

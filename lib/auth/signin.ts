@@ -118,15 +118,15 @@ export function accountTypeMismatch(selected: string, actualRole: string): strin
   return selected === actualRole ? undefined : SIGN_IN_MESSAGES.wrongAccountType(actualRole);
 }
 
-// --- Guest (demo) access ----------------------------------------------------
+// --- Anonymous sessions -------------------------------------------------------
 //
-// "Continue as Guest" does NOT create a Supabase session. It just opens the
-// public /demo area, which shows sample data and needs no account.
+// "Try as guest" (SCRUM-33) creates a throwaway organizer account on the server
+// (see lib/trial), not a Supabase anonymous sign-in.
 //
 // Why not Supabase "anonymous sign-ins"? Those users get the same `authenticated`
 // database role as real accounts, so every `to authenticated` policy would
-// apply to demo visitors, and the endpoint lets anyone create database rows.
-// A session-less demo has nothing to leak.
+// apply to them, and the public endpoint lets anyone create accounts and rows.
+// Trial accounts are only created by our server, which caps how many exist.
 //
 // This check is the safety net: if anonymous sign-ins are ever switched on in
 // the dashboard, such a session still must never be treated as an account.
