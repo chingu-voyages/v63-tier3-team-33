@@ -99,7 +99,7 @@ describe("admin client", () => {
       for (const name of readdirSync(dir)) {
         const path = join(dir, name);
         if (statSync(path).isDirectory()) walk(path);
-        else if (/\.tsx?$/.test(name) && importsAdmin.test(readFileSync(path, "utf8"))) users.push(relative(root, path));
+        else if (/\.tsx?$/.test(name) && importsAdmin.test(readFileSync(path, "utf8"))) users.push(relative(root, path).replaceAll("\\", "/"));
       }
     };
     walk(join(root, "app"));
