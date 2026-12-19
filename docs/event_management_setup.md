@@ -15,6 +15,13 @@ server's UTC date) as upcoming and orders them before past events.
 The existing guest dashboard remains unchanged. Registration and check-in
 transactions are not part of this workflow.
 
+## Managing attendees
+
+Apply `supabase/migrations/20261219000000_create_attendees.sql`. On an event's
+details page, add attendees, edit them in place, and search by name or
+registration ID. The database generates each registration ID, and it never
+changes. Attendees are owner-scoped and deleted with their event.
+
 ## Comparing completed events
 
 Apply `supabase/migrations/20261215000000_event_comparison_data.sql`. On an
