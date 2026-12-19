@@ -5,6 +5,7 @@ import { Icon } from "@/app/_components/ui/icon";
 import { controlClass } from "@/app/onboarding/_components/form-controls";
 import { filterAttendees, type Attendee } from "@/lib/attendees/rules";
 import { AttendeeForm } from "./attendee-form";
+import { CheckInButton } from "./check-in-button";
 
 const buttonClass = "inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50/50 px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-50";
 
@@ -45,8 +46,8 @@ export function AttendeeList({ eventId, attendees }: { eventId: string; attendee
                   <td className="min-w-32 px-4 py-3.5 [overflow-wrap:anywhere]">{contact}</td>
                   <td className="px-4 py-3.5">{source ? <span className="inline-block rounded-full bg-brand-100 px-2.5 py-1 font-bold text-brand-700">{source}</span> : "—"}</td>
                   <td className="px-4 py-3.5 whitespace-nowrap">{id}</td>
-                  <td className="px-4 py-3.5"><button type="button" aria-expanded={open} aria-label={`${open ? "Cancel editing" : "Edit"} ${name}`}
-                    onClick={() => setEditing(open ? "" : id)} className={buttonClass}>{open ? "Cancel" : "Edit"}</button></td>
+                  <td className="px-4 py-3.5"><div className="flex items-start gap-2"><CheckInButton eventId={eventId} attendee={attendee} /><button type="button" aria-expanded={open} aria-label={`${open ? "Cancel editing" : "Edit"} ${name}`}
+                    onClick={() => setEditing(open ? "" : id)} className={buttonClass}>{open ? "Cancel" : "Edit"}</button></div></td>
                 </tr>
                 {open && <tr><td colSpan={5} className="bg-slate-50/60 p-5"><div className="sticky left-5 w-[calc(100cqw-2.5rem)]">
                   <AttendeeForm eventId={eventId} attendee={attendee} onSaved={() => setEditing("")} /></div></td></tr>}
