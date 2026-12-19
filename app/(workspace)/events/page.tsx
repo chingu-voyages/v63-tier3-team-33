@@ -4,7 +4,10 @@ import { requireUser } from "@/lib/auth/session";
 import { listEvents } from "@/lib/events/data";
 import { Icon } from "@/app/_components/ui/icon";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
-import { CreateEventLink, EventList } from "./_components/event-list";
+import { loadTurnout } from "@/lib/comparison/data";
+import { EventBrowser } from "./_components/event-browser";
+import { CreateEventLink } from "./_components/event-list";
+import { StatCards } from "./_components/stat-cards";
 
 export const metadata = { title: "Events" };
 
@@ -21,6 +24,8 @@ export default function EventsPage() {
 async function Content() {
   const user = await requireUser("manager", "admin");
   const events = await listEvents(user.id);
+  const now = new Date();
+  const turnout = await loadTurnout(events, now);
 
   return (
     <>
@@ -45,7 +50,8 @@ async function Content() {
             <CreateEventLink fromEvents />
           </div>
         </section>
-        <EventList events={events} fromEvents />
+        <StatCards eventCount={events.length} turnout={turnout} />
+        <EventBrowser events={events} turnout={turnout} today={now.toISOString().slice(0, 10)} />
       </main>
     </>
   );
