@@ -124,6 +124,16 @@ describe("Gemini analysis", () => {
     });
   });
 
+  it("sends calculated figures and removes unsupported numbers from the report", async () => {
+    const metrics = validateAnalysis(readAnalysisForm(form()), event, now).metrics;
+    const result = await generateAnalysis(metrics, "synthetic", async (_url, options) => {
+      assert.match(JSON.parse(String(options?.body)).contents[0].parts[0].text, /"attendanceRatePercent":88.9/);
+      return response(JSON.stringify({ ...report, revenue: "Each attendee brought in $15.43. Profit was 30%." }));
+    });
+    assert.ok(result.ok);
+    assert.equal(result.report.revenue, "Each attendee brought in $15.43.");
+  });
+
   it("rejects malformed or incomplete reports", async () => {
     for (const text of ["not json", JSON.stringify({ ...report, revenue: "" }),
       JSON.stringify({ ...report, recommendations: "" }), JSON.stringify({ summary: "Only a summary" })]) {
