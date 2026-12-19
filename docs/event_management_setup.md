@@ -15,6 +15,10 @@ server's UTC date) as upcoming and orders them before past events.
 The existing guest dashboard remains unchanged. Registration and check-in
 transactions are not part of this workflow.
 
+The dashboard and Events page also total registrations and check-ins, so both
+need the attendee migrations described below. An event without an attendee list
+uses the totals entered for comparison instead.
+
 ## Managing attendees
 
 Apply `supabase/migrations/20261219000000_create_attendees.sql`. On an event's
