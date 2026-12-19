@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { CalendarIcon, ChartIcon, RocketIcon, UsersIcon } from "./icons";
-import { Logo } from "./logo";
 
 const FEATURES: { icon: ReactNode; title: string; body: string }[] = [
   {
@@ -28,7 +27,6 @@ export function BrandPanel() {
   return (
     <section aria-label="About EventPlanner" className="hidden flex-col gap-8 px-4 py-2 lg:flex">
       <div className="space-y-4">
-        <Logo />
         <div className="space-y-3 pt-2">
           <h1 className="text-5xl leading-none font-black tracking-tight text-slate-900">
             Join <span className="text-brand-600">EventPlanner</span>

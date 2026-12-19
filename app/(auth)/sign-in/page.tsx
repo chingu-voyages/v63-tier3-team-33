@@ -7,7 +7,6 @@ import { FormAlert } from "../_components/form";
 import { GoogleButton } from "../_components/google-button";
 import { GuestButton } from "../_components/guest-button";
 import { LogInIcon } from "../_components/icons";
-import { Logo } from "../_components/logo";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -15,9 +14,6 @@ export const metadata: Metadata = { title: "Sign in" };
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
     <div className="w-full max-w-xl space-y-6">
-      <div className="flex justify-center">
-        <Logo />
-      </div>
       <AuthCard
         icon={<LogInIcon className="size-6" strokeWidth={2.2} />}
         title="Welcome back"

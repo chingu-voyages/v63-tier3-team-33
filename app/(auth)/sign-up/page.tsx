@@ -4,7 +4,6 @@ import { AuthCard } from "../_components/auth-card";
 import { BrandPanel } from "../_components/brand-panel";
 import { GoogleButton } from "../_components/google-button";
 import { UserPlusIcon } from "../_components/icons";
-import { Logo } from "../_components/logo";
 import { SignUpForm } from "./sign-up-form";
 
 export const metadata: Metadata = { title: "Create your account" };
@@ -17,10 +16,6 @@ export default function SignUpPage() {
       <BrandPanel />
 
       <div className="mx-auto w-full max-w-xl space-y-6">
-        {/* On small screens the brand panel is hidden, so show the logo above the card. */}
-        <div className="flex justify-center lg:hidden">
-          <Logo />
-        </div>
         <AuthCard
           icon={<UserPlusIcon className="size-6" strokeWidth={2.2} />}
           title="Create your Account"

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthCard } from "../_components/auth-card";
 import { LockIcon } from "../_components/icons";
-import { Logo } from "../_components/logo";
 import { ForgotPasswordForm } from "./request-form";
 
 export const metadata: Metadata = { title: "Forgot password" };
@@ -10,7 +9,6 @@ export const metadata: Metadata = { title: "Forgot password" };
 export default function ForgotPasswordPage() {
   return (
     <div className="w-full max-w-xl space-y-6">
-      <div className="flex justify-center"><Logo /></div>
       <AuthCard
         icon={<LockIcon className="size-6" />}
         title="Forgot password?"

@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { getPendingVerification } from "@/lib/auth/pending-verification";
 import { AuthCard } from "../../_components/auth-card";
 import { MailCheckIcon } from "../../_components/icons";
-import { Logo } from "../../_components/logo";
 import { VerifyResetPanel } from "./verify-reset-panel";
 
 export const metadata: Metadata = { title: "Verify reset code" };
@@ -12,7 +11,6 @@ export const metadata: Metadata = { title: "Verify reset code" };
 export default function VerifyResetPage() {
   return (
     <div className="w-full max-w-xl space-y-6">
-      <div className="flex justify-center"><Logo /></div>
       <AuthCard
         icon={<MailCheckIcon className="size-6" />}
         title="Check your email"
