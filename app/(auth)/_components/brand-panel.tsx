@@ -1,4 +1,6 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
+import stage from "./event-stage.jpg";
 import { CalendarIcon, ChartIcon, RocketIcon, UsersIcon } from "./icons";
 
 const FEATURES: { icon: ReactNode; title: string; body: string }[] = [
@@ -51,9 +53,9 @@ export function BrandPanel({ heading, intro }: { heading: ReactNode; intro: stri
         ))}
       </ul>
 
-      {/* Showcase card. Swap the gradient for a real photo with next/image when
-          design delivers the asset. The overlay keeps the banner text readable. */}
-      <figure className="relative h-72 overflow-hidden rounded-3xl border border-white/60 bg-linear-to-br from-brand-300 via-brand-600 to-indigo-900 shadow-xl">
+      {/* The overlay keeps the banner text readable. */}
+      <figure className="relative h-72 overflow-hidden rounded-3xl border border-white/60 bg-indigo-950 shadow-xl">
+        <Image src={stage} alt="Speaker presenting on stage to a full audience" fill sizes="576px" loading="eager" className="object-cover" />
         <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-slate-950/70 via-slate-950/20 to-transparent" />
         <figcaption className="absolute bottom-4 left-4 flex items-center gap-3 rounded-2xl border border-white/20 bg-indigo-950/55 px-4 py-2.5 shadow-lg backdrop-blur-md">
           <span className="flex size-8 items-center justify-center rounded-xl bg-brand-500/80 text-white">
