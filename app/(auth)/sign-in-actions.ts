@@ -1,6 +1,6 @@
 "use server";
 
-// Email + password sign-in, sign-out and "Continue as Guest" (SCRUM-10).
+// Email + password sign-in, sign-out (SCRUM-10) and "Try the demo" (SCRUM-33).
 //
 // Supabase Auth checks the password (it stores only a hash) and rate-limits
 // attempts per IP. We add validation, the account-type check, the
@@ -18,6 +18,7 @@ import {
   type SignInErrors,
 } from "@/lib/auth/signin";
 import { homePathWithProgress } from "@/lib/onboarding/progress";
+import { startTrial } from "@/lib/trial/accounts";
 
 export type SignInState = {
   message?: string;
@@ -94,16 +95,18 @@ export async function signOut(): Promise<void> {
 
 // --- Continue as Guest ------------------------------------------------------
 
+export type GuestState = { message?: string };
+
 /**
- * "Continue as Guest" opens the public demo. It deliberately creates NO
- * session: there is nothing to sign in to, so a demo visitor can't reach any
- * account data, and no database rows are created. If the visitor is already
- * signed in (or holds an anonymous Supabase session), we leave that alone.
+ * "Try the demo" starts a guest trial (SCRUM-33): a throwaway organizer account
+ * with sample data, deleted after 24 hours (see lib/trial). Someone already
+ * signed in, including to a trial, goes to their own home instead, so a second
+ * click doesn't create another trial. Anonymous Supabase sessions are never
+ * treated as signed in.
  */
-export async function continueAsGuest(): Promise<void> {
+export async function continueAsGuest(): Promise<GuestState> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  // A real account goes to its own home; an anonymous session or no session sees the demo.
   if (data?.claims && !isDemoVisitor(data.claims)) {
     const { data: profile } = await supabase
       .from("profiles")
@@ -114,5 +117,14 @@ export async function continueAsGuest(): Promise<void> {
       redirect(await homePathWithProgress(supabase, data.claims.sub, profile.role));
     }
   }
-  redirect("/demo");
+
+  const result = await startTrial();
+  if (!result.ok) {
+    return {
+      message: result.reason === "busy"
+        ? "A lot of people are trying EventPlanner right now. Please try again in a few minutes."
+        : "The guest trial isn't available right now. Please try again later.",
+    };
+  }
+  redirect("/dashboard");
 }
