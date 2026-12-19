@@ -20,7 +20,7 @@ async function Content() {
     <WorkspaceHeader fullName={user.fullName} />
     <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 md:px-8">
       <Link href="/events" className="text-sm font-medium text-brand-700 hover:underline">← Back to events</Link>
-      <div><h1 className="text-2xl font-bold text-primary">Compare events</h1>
+      <div><h2 className="text-2xl font-bold text-primary">Compare events</h2>
         <p className="mt-1 text-sm text-primary-light">Review registrations, attendance, and targets across completed events.</p></div>
       <ComparisonTable events={completed} />
     </main>

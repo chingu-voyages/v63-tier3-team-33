@@ -16,7 +16,7 @@ export function ResendControl({ sentAt, pending }: { sentAt: number; pending: bo
   return (
     <>
       {waiting && (
-        <span className="text-xs font-semibold tracking-wide text-[#7b7487]">
+        <span className="text-xs font-semibold tracking-wide text-[#645d70]">
           Resend code in <span className="text-brand-deep tabular-nums">{formatCountdown(secondsLeft)}</span>
           <span aria-hidden="true" className="px-1.5 text-[#ccc3d8]">•</span>
         </span>

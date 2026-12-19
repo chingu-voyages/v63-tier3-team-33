@@ -24,7 +24,7 @@ export default function VerifyEmailPage() {
       <Link
         href="/sign-in"
         aria-label="Close and return to sign in"
-        className="absolute top-5 right-5 flex size-9 items-center justify-center rounded-full text-[#7b7487] hover:bg-slate-100"
+        className="absolute top-5 right-5 flex size-9 items-center justify-center rounded-full text-[#645d70] hover:bg-slate-100"
       >
         <XIcon />
       </Link>

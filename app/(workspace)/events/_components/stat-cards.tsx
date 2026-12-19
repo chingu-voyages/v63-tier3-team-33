@@ -10,16 +10,16 @@ export function StatCards({ eventCount, turnout }: { eventCount: number; turnout
     { label: "Attendance rate", value: rate === null ? "N/A" : `${rate}%`, icon: "chart", tone: "bg-amber-100 text-amber-800" },
   ];
   return (
-    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
       {cards.map(({ label, value, icon, tone }) => (
-        <div key={label} className="rounded-2xl border border-line-strong bg-white p-4 shadow-sm sm:flex sm:items-center sm:gap-4 sm:p-5">
+        <li key={label} className="rounded-2xl border border-line-strong bg-white p-4 shadow-sm sm:flex sm:items-center sm:gap-4 sm:p-5">
           <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tone}`}><Icon name={icon} /></span>
           <div className="mt-3 flex flex-col-reverse sm:mt-0">
-            <dt className="text-xs font-medium text-slate-600">{label}</dt>
-            <dd className="text-2xl font-bold tracking-tight text-primary">{value}</dd>
+            <p className="text-xs font-medium text-slate-600">{label}</p>
+            <p className="text-2xl font-bold tracking-tight text-primary">{value}</p>
           </div>
-        </div>
+        </li>
       ))}
-    </dl>
+    </ul>
   );
 }

@@ -28,9 +28,9 @@ export function BrandPanel({ heading, intro }: { heading: ReactNode; intro: stri
     <section aria-label="About EventPlanner" className="hidden flex-col gap-8 px-4 py-2 lg:flex">
       <div className="space-y-4">
         <div className="space-y-3 pt-2">
-          <h1 className="text-5xl leading-none font-black tracking-tight text-slate-900">
+          <h2 className="text-5xl leading-none font-black tracking-tight text-slate-900">
             {heading}
-          </h1>
+          </h2>
           <p className="max-w-xl text-lg leading-7 text-slate-600">
             {intro}
           </p>
@@ -44,7 +44,7 @@ export function BrandPanel({ heading, intro }: { heading: ReactNode; intro: stri
               {feature.icon}
             </span>
             <div>
-              <h2 className="font-bold text-slate-900">{feature.title}</h2>
+              <h3 className="font-bold text-slate-900">{feature.title}</h3>
               <p className="text-sm text-slate-500">{feature.body}</p>
             </div>
           </li>

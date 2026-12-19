@@ -69,7 +69,7 @@ export function BrandingForm({ defaults }: Props) {
                 aria-describedby={describedBy("brand-name-count", errors.brandName && "brand-name-error")}
                 className={`${controlClass} h-11 pr-16 pl-4`}
               />
-              <span id="brand-name-count" className="absolute top-1/2 right-4 -translate-y-1/2 text-xs text-slate-400">
+              <span id="brand-name-count" className="absolute top-1/2 right-4 -translate-y-1/2 text-xs text-slate-600">
                 {brandName.length}/{BRAND_NAME_MAX_LENGTH}
               </span>
             </div>
@@ -100,7 +100,7 @@ export function BrandingForm({ defaults }: Props) {
               Font Style
             </Label>
             <div className="relative">
-              <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-xs font-bold text-slate-400">
+              <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-xs font-bold text-slate-600">
                 AA
               </span>
               <select
