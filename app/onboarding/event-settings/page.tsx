@@ -6,6 +6,7 @@ import { SettingsIcon } from "@/app/(auth)/_components/icons";
 import { OnboardingFrame } from "../_components/onboarding-frame";
 import { StepCard } from "../_components/step-card";
 import { EventSettingsForm } from "./event-settings-form";
+import { FieldsSkeleton } from "@/app/_components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Event settings" };
 
@@ -18,7 +19,7 @@ export default function EventSettingsPage() {
         title="Step 3: Event Settings"
         subtitle="Configure your default event preferences and settings."
       >
-        <Suspense fallback={<p className="text-sm text-slate-500">Loading…</p>}>
+        <Suspense fallback={<FieldsSkeleton rows={4} />}>
           <Content />
         </Suspense>
       </StepCard>

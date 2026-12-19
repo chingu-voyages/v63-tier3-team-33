@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getPendingVerification } from "@/lib/auth/pending-verification";
 import { ArrowLeftIcon, LockIcon, MailCheckIcon, ShieldCheckIcon, XIcon } from "../_components/icons";
 import { VerifyPanel } from "./verify-panel";
+import { FieldsSkeleton } from "@/app/_components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Verify your email" };
 
@@ -42,7 +43,7 @@ export default function VerifyEmailPage() {
       </header>
 
       <div className="mt-2">
-        <Suspense fallback={<p className="py-16 text-center text-sm text-slate-500">Loading…</p>}>
+        <Suspense fallback={<FieldsSkeleton rows={1} />}>
           <PendingVerification />
         </Suspense>
       </div>

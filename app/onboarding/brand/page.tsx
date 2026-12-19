@@ -9,6 +9,7 @@ import { PaintbrushIcon } from "@/app/(auth)/_components/icons";
 import { OnboardingFrame } from "../_components/onboarding-frame";
 import { StepCard } from "../_components/step-card";
 import { BrandingForm } from "./branding-form";
+import { FieldsSkeleton } from "@/app/_components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Customize your brand" };
 
@@ -21,7 +22,7 @@ export default function BrandCustomizationPage() {
         title="Step 2: Brand Customization"
         subtitle="Personalize your EventPlanner experience with your brand."
       >
-        <Suspense fallback={<p className="text-sm text-slate-500">Loading…</p>}>
+        <Suspense fallback={<FieldsSkeleton rows={4} />}>
           <Content />
         </Suspense>
       </StepCard>
