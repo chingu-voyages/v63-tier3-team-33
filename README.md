@@ -84,6 +84,11 @@ Create task branches from `development` and follow
 - [Event management setup](./docs/event_management_setup.md)
 - [Meeting templates](./docs)
 
+## Credits
+
+Event photos are from [Unsplash](https://unsplash.com), used under the
+[Unsplash License](https://unsplash.com/license).
+
 ## Our Team
 
 - Djombissi Mintsa Steve Daniels / [GitHub](https://github.com/DMSD003)
