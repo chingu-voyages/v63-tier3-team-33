@@ -6,10 +6,11 @@ import { controlClass } from "@/app/onboarding/_components/form-controls";
 import type { PromotionDraft } from "@/lib/promotion/drafts";
 import { requestRevision } from "./promotion-action";
 
-const sections = [
-  { name: "subject", label: "Email subject", rows: 2 },
-  { name: "email", label: "Email body", rows: 14 },
-  { name: "social", label: "Social caption", rows: 10 },
+const cards = [
+  { title: "Email Invitation", description: "A ready-to-edit email to drive registrations.", sections: [
+    { name: "subject", label: "Email subject", rows: 1 }, { name: "email", label: "Email body", rows: 13 }] },
+  { title: "Social Media Post", description: "A short caption to share on your channels.", sections: [
+    { name: "social", label: "Social caption", rows: 9 }] },
 ] as const;
 const buttonClass = "rounded-xl border border-brand-200 bg-white px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60";
 
@@ -37,7 +38,7 @@ export function PromotionEditor({ initial, generating }: { initial: PromotionDra
     });
   }
 
-  async function copy(name: (typeof sections)[number]["name"]) {
+  async function copy(name: "subject" | "email" | "social") {
     try {
       await navigator.clipboard.writeText(draft[name]);
       setCopied(name);
@@ -53,17 +54,24 @@ export function PromotionEditor({ initial, generating }: { initial: PromotionDra
         <p className="font-semibold">Review before sharing</p>
         <ul className="mt-1 list-disc space-y-1 pl-5">{draft.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
       </div>
-      {sections.map(({ name, label, rows }) => <div key={name} className="space-y-2">
-        <div className="flex items-center justify-between">
-          <label htmlFor={`draft-${name}`} className="text-sm font-semibold text-primary">{label}</label>
-          <button type="button" aria-label={`Copy ${label.toLowerCase()}`} disabled={!draft[name]} onClick={() => copy(name)} className={buttonClass}>
-            {copied === name ? "Copied" : "Copy"}
-          </button>
+      {cards.map(({ title, description, sections }) => <article key={title} className="space-y-4 rounded-2xl border border-line-strong bg-white p-5 shadow-sm">
+        <div>
+          <h3 className="flex flex-wrap items-center gap-2 font-bold text-primary">{title}
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">✓ AI Generated</span></h3>
+          <p className="mt-1 text-sm text-slate-500">{description}</p>
         </div>
-        <textarea id={`draft-${name}`} rows={rows} maxLength={5000} readOnly={busy} value={draft[name]}
-          onChange={(e) => { setDraft({ ...draft, [name]: e.target.value }); setCopied(""); }}
-          className={`${controlClass} resize-y px-4 py-3`} />
-      </div>)}
+        {sections.map(({ name, label, rows }) => <div key={name} className="space-y-1.5">
+          <div className="flex items-center gap-3 text-xs font-semibold">
+            <label htmlFor={`draft-${name}`} className="mr-auto text-slate-700">{label}</label>
+            <span className="text-slate-500">{draft[name].length.toLocaleString("en-US")} / 5,000</span>
+            <button type="button" aria-label={`Copy ${label.toLowerCase()}`} disabled={!draft[name]} onClick={() => copy(name)}
+              className="rounded-lg bg-slate-200/80 px-4 py-2 text-slate-800 hover:bg-slate-200 disabled:opacity-60">{copied === name ? "Copied" : "Copy"}</button>
+          </div>
+          <textarea id={`draft-${name}`} rows={rows} maxLength={5000} readOnly={busy} value={draft[name]}
+            onChange={(e) => { setDraft({ ...draft, [name]: e.target.value }); setCopied(""); }}
+            className={`${controlClass} resize-y border-slate-300 px-4 py-3 leading-relaxed`} />
+        </div>)}
+      </article>)}
       <FormAlert>{message}</FormAlert>
       <form onSubmit={(e) => { e.preventDefault(); revise(instruction); }} className="flex flex-wrap gap-3">
         {["Make it shorter", "Make it friendlier"].map((request) =>
