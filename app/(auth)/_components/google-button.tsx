@@ -9,6 +9,11 @@ export function GoogleButton() {
 
   return (
     <div className="space-y-3">
+      <div className="flex items-center gap-3 text-xs font-medium text-slate-500">
+        <span className="h-px flex-1 bg-slate-200" />
+        <span>or</span>
+        <span className="h-px flex-1 bg-slate-200" />
+      </div>
       <FormAlert>{state.error}</FormAlert>
       <form action={action}>
         <button
@@ -25,11 +30,6 @@ export function GoogleButton() {
           {pending ? "Connecting to Google…" : "Continue with Google"}
         </button>
       </form>
-      <div className="flex items-center gap-3 text-xs font-medium text-slate-500">
-        <span className="h-px flex-1 bg-slate-200" />
-        <span>or continue with email</span>
-        <span className="h-px flex-1 bg-slate-200" />
-      </div>
     </div>
   );
 }

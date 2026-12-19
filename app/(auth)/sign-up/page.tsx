@@ -13,7 +13,10 @@ export const metadata: Metadata = { title: "Create your account" };
 export default function SignUpPage() {
   return (
     <div className="grid w-full max-w-[1200px] items-center gap-12 lg:grid-cols-[1fr_576px]">
-      <BrandPanel />
+      <BrandPanel
+        heading={<>Join <span className="text-brand-600">EventPlanner</span><br />Today!</>}
+        intro="Create your account to plan events, manage attendees, and unlock AI-driven insights."
+      />
 
       <div className="mx-auto w-full max-w-xl space-y-6">
         <AuthCard
@@ -22,8 +25,8 @@ export default function SignUpPage() {
           subtitle="Choose your primary role and fill in your details to get started"
         >
           <div className="space-y-5">
-            <GoogleButton />
             <SignUpForm />
+            <GoogleButton />
           </div>
           <p className="mt-6 text-center text-sm text-slate-500">
             Already have an account?{" "}

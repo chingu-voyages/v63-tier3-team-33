@@ -5,37 +5,34 @@ const FEATURES: { icon: ReactNode; title: string; body: string }[] = [
   {
     icon: <CalendarIcon className="size-5" />,
     title: "Create & Host Unforgettable Events",
-    body: "Comprehensive organizer suites for ticketing, floor maps, agendas, and VIP management.",
+    body: "Create events, set attendance targets, and keep every detail in one place.",
   },
   {
     icon: <UsersIcon className="size-5" />,
-    title: "Seamless Discovery & Instant Registration",
-    body: "Fast 1-click check-ins, Apple Wallet digital badges, and interactive live Q&A sessions.",
+    title: "Simple Attendee Management",
+    body: "Build your guest list, check people in with one click, and see which sources drive turnout.",
   },
   {
     icon: <ChartIcon className="size-5" />,
-    title: "AI-Powered Promotion & Real-Time Analytics",
-    body: "Smart attendee segmentation, automated outreach campaigns, and real-time attendance telemetry.",
+    title: "AI-Powered Promotion & Insights",
+    body: "Draft emails and social posts, then review attendance, revenue, and recommendations.",
   },
 ];
 
 /**
- * Left-hand marketing column on the sign-up page. Hidden below `lg`, so on
+ * Left-hand marketing column on the sign-up and sign-in pages. Hidden below `lg`, so on
  * phones the form comes first. A Server Component: zero client JS.
  */
-export function BrandPanel() {
+export function BrandPanel({ heading, intro }: { heading: ReactNode; intro: string }) {
   return (
     <section aria-label="About EventPlanner" className="hidden flex-col gap-8 px-4 py-2 lg:flex">
       <div className="space-y-4">
         <div className="space-y-3 pt-2">
           <h1 className="text-5xl leading-none font-black tracking-tight text-slate-900">
-            Join <span className="text-brand-600">EventPlanner</span>
-            <br />
-            Today!
+            {heading}
           </h1>
           <p className="max-w-xl text-lg leading-7 text-slate-600">
-            Create your account to design memorable conferences, manage attendee registrations, streamline
-            ticketing, and unlock powerful AI-driven insights.
+            {intro}
           </p>
         </div>
       </div>
