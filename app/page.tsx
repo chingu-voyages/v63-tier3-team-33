@@ -6,6 +6,7 @@ import { Logo } from "./(auth)/_components/logo";
 import { SiteFooter } from "./_components/site-shell";
 import { Icon, type IconName } from "./_components/ui/icon";
 import preview from "./app-preview.png";
+import audience from "./event-audience.jpg";
 
 const features: { icon: IconName; title: string; text: string; tone: string }[] = [
   { icon: "events", title: "Create & Manage Events", text: "Plan your events with ease", tone: "bg-brand-100 text-brand-700" },
@@ -82,8 +83,9 @@ function FeatureSections() {
           </ul>
           <Link href="/sign-up" className={`${primary} mt-8`}>Create Your First Event →</Link>
         </div>
-        <div className="grid min-h-64 place-items-center rounded-3xl bg-linear-to-br from-brand-500 via-brand-700 to-indigo-950 p-8 text-center text-3xl font-bold text-white shadow-xl sm:text-4xl">
-          <p>Better Events.<br />Greater Impact.</p>
+        <div className="relative aspect-3/2 overflow-hidden rounded-3xl bg-slate-950 shadow-xl">
+          <Image src={audience} alt="Audience watching a talk at a conference" fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
+          <p className="absolute inset-x-0 top-0 bg-linear-to-b from-slate-950/80 to-transparent p-6 pb-12 text-right text-2xl font-bold text-white sm:p-8 sm:pb-16 sm:text-4xl">Better Events.<br />Greater Impact.</p>
         </div>
       </section>
     </div>
