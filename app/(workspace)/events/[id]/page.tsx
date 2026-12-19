@@ -11,6 +11,7 @@ import { getComparison } from "@/lib/comparison/data";
 import { ComparisonForm } from "./comparison-form";
 import { listAttendees } from "@/lib/attendees/data";
 import { AttendeeList } from "./attendee-list";
+import { SourceTurnout } from "./source-turnout";
 
 export const metadata = { title: "Event details" };
 
@@ -53,6 +54,7 @@ async function Content({ params, searchParams }: Props) {
           </dl>
         </section>
         <AttendeeList key={`attendees-${event.id}`} eventId={event.id} attendees={attendees} />
+        <SourceTurnout attendees={attendees} />
         <ComparisonForm key={`comparison-${event.id}`} eventId={event.id} saved={comparison} reportAttendance={report?.metrics.attendance} />
         <PromotionForm key={`promotion-${event.id}`} eventId={event.id} />
         <AnalysisForm key={`analysis-${event.id}`} event={{
