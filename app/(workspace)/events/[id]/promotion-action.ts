@@ -2,12 +2,26 @@
 
 import { requireUser } from "@/lib/auth/session";
 import { getEvent } from "@/lib/events/data";
-import { createPromotion, type PromotionDraft, type PromotionErrors } from "@/lib/promotion/drafts";
+import { createPromotion, revisePromotion, type PromotionDraft, type PromotionErrors } from "@/lib/promotion/drafts";
 
 export type PromotionState = {
   errors?: PromotionErrors; message?: string; draft?: PromotionDraft; rawText?: string; confirmedFacts?: string;
   requestedAction?: string; stale?: boolean;
 };
+
+const messages = {
+  configuration: "Draft generation is not configured. Contact your administrator.",
+  "rate-limit": "The draft service has reached its limit. Please try again later.",
+  unavailable: "The draft service is unavailable. Please try again later.",
+  empty: "The draft service returned an incomplete or unsupported response. Please try again.",
+  invalid: "Enter a revision request of up to 300 characters and keep each section under 5,000.",
+};
+
+export async function requestRevision(draft: PromotionDraft, instruction: string): Promise<{ draft?: PromotionDraft; message?: string }> {
+  await requireUser("manager", "admin");
+  const result = await revisePromotion(draft, instruction, process.env.NEXT_GEMINI_API_KEY);
+  return result.ok ? { draft: result.draft } : { message: messages[result.reason] };
+}
 
 export async function generatePromotion(id: string, previous: PromotionState, form: FormData): Promise<PromotionState> {
   const user = await requireUser("manager", "admin");
@@ -32,12 +46,6 @@ export async function generatePromotion(id: string, previous: PromotionState, fo
       requestedAction: result.requestedAction,
     };
   }
-  const messages = {
-    configuration: "Draft generation is not configured. Contact your administrator.",
-    "rate-limit": "The draft service has reached its limit. Please try again later.",
-    unavailable: "The draft service is unavailable. Please try again later.",
-    empty: "The draft service returned an incomplete or unsupported response. Please try again.",
-  };
   return { ...previous, errors: undefined, message: messages[result.reason],
     stale: !!(previous.draft || previous.rawText) };
 }
