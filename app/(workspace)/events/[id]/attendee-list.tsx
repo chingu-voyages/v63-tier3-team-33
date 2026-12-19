@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Icon } from "@/app/_components/ui/icon";
 import { controlClass } from "@/app/onboarding/_components/form-controls";
 import { filterAttendees, type Attendee } from "@/lib/attendees/rules";
@@ -29,25 +29,31 @@ export function AttendeeList({ eventId, attendees }: { eventId: string; attendee
           </button>
         </div>
         {adding && <div className="border-b border-line p-5"><AttendeeForm eventId={eventId} onSaved={() => setQuery("")} /></div>}
-      <ul className="px-5 divide-y divide-line text-sm text-primary-light">
-        {matches.map((attendee) => {
-          const { registration_id: id, name, contact, source } = attendee;
-          const open = editing === id;
-          return <li key={id} className="space-y-4 py-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0 break-words">
-                <p className="font-semibold text-primary">{name}</p>
-                <p>{id} · {contact}{source && ` · ${source}`}</p>
-              </div>
-              <button type="button" aria-expanded={open} aria-label={`${open ? "Cancel editing" : "Edit"} ${name}`}
-                onClick={() => setEditing(open ? "" : id)} className="font-medium text-brand-700 hover:underline">
-                {open ? "Cancel" : "Edit"}
-              </button>
-            </div>
-            {open && <AttendeeForm eventId={eventId} attendee={attendee} onSaved={() => setEditing("")} />}
-          </li>;
-        })}
-      </ul>
+        {matches.length > 0 && <div className="@container overflow-x-auto"><table className="w-full text-left text-xs text-slate-600">
+          <thead className="border-b border-line bg-slate-50/60 text-[11px] tracking-wide text-slate-500 uppercase">
+            <tr>{["Name", "Contact", "Source", "Registration ID", "Actions"].map((name) => <th key={name} scope="col" className="px-4 py-4 whitespace-nowrap">{name}</th>)}</tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {matches.map((attendee) => {
+              const { registration_id: id, name, contact, source } = attendee;
+              const open = editing === id;
+              return <Fragment key={id}>
+                <tr>
+                  <td className="px-4 py-3.5 font-bold text-primary"><div className="flex min-w-32 items-center gap-3">
+                    <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700 uppercase">{Array.from(name)[0]}</span>
+                    <span className="[overflow-wrap:anywhere]">{name}</span></div></td>
+                  <td className="min-w-32 px-4 py-3.5 [overflow-wrap:anywhere]">{contact}</td>
+                  <td className="px-4 py-3.5">{source ? <span className="inline-block rounded-full bg-brand-100 px-2.5 py-1 font-bold text-brand-700">{source}</span> : "—"}</td>
+                  <td className="px-4 py-3.5 whitespace-nowrap">{id}</td>
+                  <td className="px-4 py-3.5"><button type="button" aria-expanded={open} aria-label={`${open ? "Cancel editing" : "Edit"} ${name}`}
+                    onClick={() => setEditing(open ? "" : id)} className={buttonClass}>{open ? "Cancel" : "Edit"}</button></td>
+                </tr>
+                {open && <tr><td colSpan={5} className="bg-slate-50/60 p-5"><div className="sticky left-5 w-[calc(100cqw-2.5rem)]">
+                  <AttendeeForm eventId={eventId} attendee={attendee} onSaved={() => setEditing("")} /></div></td></tr>}
+              </Fragment>;
+            })}
+          </tbody>
+        </table></div>}
         <p role="status" className={`border-line px-5 text-slate-500 ${matches.length ? "border-t py-4 text-xs" : "py-10 text-center text-sm"}`}>
           {matches.length ? `Showing ${matches.length} of ${attendees.length} attendees` :
             attendees.length ? `No attendees match “${query.trim()}”.` : "No attendees yet. Add your first one above."}
