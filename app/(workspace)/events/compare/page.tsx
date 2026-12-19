@@ -5,11 +5,12 @@ import { requireUser } from "@/lib/auth/session";
 import { listEvents } from "@/lib/events/data";
 import { listCompletedComparisons } from "@/lib/comparison/data";
 import { ComparisonTable } from "./comparison-table";
+import { CompareSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 
 export const metadata = { title: "Compare events" };
 
 export default function CompareEventsPage() {
-  return <Suspense fallback={<p className="p-6">Loading...</p>}><Content /></Suspense>;
+  return <Suspense fallback={<CompareSkeleton />}><Content /></Suspense>;
 }
 
 async function Content() {

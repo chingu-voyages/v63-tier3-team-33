@@ -8,13 +8,14 @@ import { loadTurnout } from "@/lib/comparison/data";
 import { EventBrowser } from "./_components/event-browser";
 import { CreateEventLink } from "./_components/event-list";
 import { StatCards } from "./_components/stat-cards";
+import { EventsSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 
 export const metadata = { title: "Events" };
 
 export default function EventsPage() {
   return (
     <>
-      <Suspense fallback={<p className="text-sm text-primary-light/75">Loading…</p>}>
+      <Suspense fallback={<EventsSkeleton />}>
         <Content />
       </Suspense>
     </>

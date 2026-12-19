@@ -2,11 +2,12 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/session";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
 import { EventForm } from "../_components/event-form";
+import { EventFormSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 
 export const metadata = { title: "Create event" };
 
 export default function NewEventPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
-  return <Suspense fallback={<p className="p-6">Loading...</p>}><Content searchParams={searchParams} /></Suspense>;
+  return <Suspense fallback={<EventFormSkeleton />}><Content searchParams={searchParams} /></Suspense>;
 }
 
 async function Content({ searchParams }: { searchParams: Promise<{ from?: string }> }) {

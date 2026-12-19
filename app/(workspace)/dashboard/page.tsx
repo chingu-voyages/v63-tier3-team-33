@@ -10,13 +10,14 @@ import { loadTurnout } from "@/lib/comparison/data";
 import { CreateEventLink, EventList } from "../events/_components/event-list";
 import { StatCards } from "../events/_components/stat-cards";
 import { PerformanceCard } from "./performance-card";
+import { DashboardSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 
 export const metadata: Metadata = { title: "Your events" };
 
 export default function DashboardPage(props: PageProps<"/dashboard">) {
   return (
     <>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<DashboardSkeleton />}>
         <Content searchParams={props.searchParams} />
       </Suspense>
     </>
