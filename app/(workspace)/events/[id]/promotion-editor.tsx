@@ -12,7 +12,7 @@ const cards = [
   { title: "Social Media Post", description: "A short caption to share on your channels.", sections: [
     { name: "social", label: "Social caption", rows: 9 }] },
 ] as const;
-const buttonClass = "rounded-xl border border-brand-200 bg-white px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60";
+const tunings = [["⚡", "Make it punchier"], ["😊", "Make it friendlier"], ["✂️", "Make it shorter"]] as const;
 
 export function PromotionEditor({ initial, generating }: { initial: PromotionDraft; generating: boolean }) {
   const [draft, setDraft] = useState(initial);
@@ -73,12 +73,19 @@ export function PromotionEditor({ initial, generating }: { initial: PromotionDra
         </div>)}
       </article>)}
       <FormAlert>{message}</FormAlert>
-      <form onSubmit={(e) => { e.preventDefault(); revise(instruction); }} className="flex flex-wrap gap-3">
-        {["Make it shorter", "Make it friendlier"].map((request) =>
-          <button key={request} type="button" disabled={busy} onClick={() => revise(request)} className={buttonClass}>{request}</button>)}
-        <input aria-label="Revision request" placeholder="Or describe a change, e.g. Sound more formal" required maxLength={300}
-          value={instruction} onChange={(e) => setInstruction(e.target.value)} className={`${controlClass} h-11 flex-1 basis-60 px-4`} />
-        <button disabled={busy} className={buttonClass}>{revising ? "Revising..." : "Revise"}</button>
+      <form onSubmit={(e) => { e.preventDefault(); revise(instruction); }}
+        className="space-y-3 rounded-xl border border-brand-100 bg-brand-50/50 p-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="mr-auto font-bold text-slate-800">Quick AI Tuning:</p>
+          {tunings.map(([icon, request]) => <button key={request} type="button" disabled={busy} onClick={() => revise(request)}
+            className="rounded-md border border-brand-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-brand-50 disabled:opacity-60">
+            <span aria-hidden="true">{icon}</span> {request}</button>)}
+        </div>
+        <div className="flex gap-2">
+          <input aria-label="Revision request" placeholder="Or describe a change, e.g. Sound more formal" required maxLength={300}
+            value={instruction} onChange={(e) => setInstruction(e.target.value)} className={`${controlClass} h-10 min-w-0 px-4`} />
+          <button disabled={busy} className="rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700 disabled:opacity-60">{revising ? "Revising..." : "Revise"}</button>
+        </div>
       </form>
       <p className="text-sm text-primary-light">Revisions send your current copy and request to Google Gemini. Unedited event detail lines are not sent and stay as they are.</p>
     </div>
