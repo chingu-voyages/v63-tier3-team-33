@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/session";
 import { getEventSettings } from "@/lib/onboarding/data";
 import { SettingsIcon } from "@/app/(auth)/_components/icons";
-import { OnboardingSteps } from "../_components/onboarding-steps";
+import { OnboardingFrame } from "../_components/onboarding-frame";
 import { StepCard } from "../_components/step-card";
 import { EventSettingsForm } from "./event-settings-form";
 
@@ -11,8 +11,7 @@ export const metadata: Metadata = { title: "Event settings" };
 
 export default function EventSettingsPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <OnboardingSteps current="event-settings" />
+    <OnboardingFrame current="event-settings">
 
       <StepCard
         icon={<SettingsIcon className="size-6" />}
@@ -23,7 +22,7 @@ export default function EventSettingsPage() {
           <Content />
         </Suspense>
       </StepCard>
-    </div>
+    </OnboardingFrame>
   );
 }
 

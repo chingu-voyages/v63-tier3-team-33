@@ -6,7 +6,7 @@ import { getBranding, getOrganisation } from "@/lib/onboarding/data";
 import { BRAND_NAME_MAX_LENGTH, DEFAULT_BRANDING } from "@/lib/onboarding/branding-rules";
 import { ONBOARDING_STEPS } from "@/lib/onboarding/rules";
 import { PaintbrushIcon } from "@/app/(auth)/_components/icons";
-import { OnboardingSteps } from "../_components/onboarding-steps";
+import { OnboardingFrame } from "../_components/onboarding-frame";
 import { StepCard } from "../_components/step-card";
 import { BrandingForm } from "./branding-form";
 
@@ -14,8 +14,7 @@ export const metadata: Metadata = { title: "Customize your brand" };
 
 export default function BrandCustomizationPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <OnboardingSteps current="brand" />
+    <OnboardingFrame current="brand">
 
       <StepCard
         icon={<PaintbrushIcon className="size-6" />}
@@ -26,7 +25,7 @@ export default function BrandCustomizationPage() {
           <Content />
         </Suspense>
       </StepCard>
-    </div>
+    </OnboardingFrame>
   );
 }
 
