@@ -53,8 +53,15 @@ and can be reviewed later; generating another report replaces both. Deleting
 the event deletes its report. Database row-level security restricts report
 access to the event's authorized owner.
 
-Only the entered numbers, currency code, and saved expected attendance are sent
-to Google; the event name, location and description are not. Google's Gemini
+The app, not the AI, calculates attendance rate (attendance divided by tickets
+sold), expected versus actual attendance, percent of capacity sold and revenue
+per attendee. A figure shows N/A when a number it needs is missing or zero. The
+AI receives these figures, and any sentence in its report citing a number that
+was neither submitted nor calculated is removed before saving. This check does
+not cover numbers written as words. Reports saved earlier keep their AI text.
+
+Only the entered numbers, the figures calculated from them, currency code, and
+saved expected attendance are sent to Google; the event name, location and description are not. Google's Gemini
 free tier may use submissions to improve its products, and human reviewers may
 process them. Organizers must have permission to share the aggregate data and
 should not submit sensitive, personal or confidential information. See Google's
