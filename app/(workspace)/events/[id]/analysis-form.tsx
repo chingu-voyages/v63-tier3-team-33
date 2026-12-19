@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { analyzeEvent, type AnalysisState } from "./analysis-action";
 import type { AnalysisInput, MetricField } from "@/lib/analysis/rules";
 import type { SavedAnalysis } from "@/lib/analysis/data";
@@ -36,6 +36,17 @@ export function AnalysisForm({ event, initialReport }: {
   const [values, setValues] = useState(initial);
   const [state, action, pending] = useActionState<AnalysisState, FormData>(analyzeEvent.bind(null, event.id), {});
   const currentReport = state.saved ?? initialReport;
+  const reportRef = useRef<HTMLDivElement>(null);
+  const newReportAt = state.saved?.generatedAt;
+
+  // The report sits above the form, usually off-screen, so take the organizer to it.
+  useEffect(() => {
+    const report = reportRef.current;
+    if (!newReportAt || !report) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    report.focus({ preventScroll: true });
+    report.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }, [newReportAt]);
   const set = (name: keyof AnalysisInput, value: string | boolean) => setValues((current) => ({ ...current, [name]: value }));
   const metric = ({ name, label, step }: (typeof fields)[number]) => (
     <label key={name} className="block text-sm font-medium text-primary">
@@ -47,8 +58,8 @@ export function AnalysisForm({ event, initialReport }: {
   );
   return (
     <>
-    <div aria-live="polite">
-      {currentReport ? <EventReport event={event} analysis={currentReport} /> :
+    <div ref={reportRef} tabIndex={-1} className="scroll-mt-6 outline-none">
+      {currentReport ? <EventReport event={event} analysis={currentReport} isNew={!!state.saved && !state.message && !state.errors} /> :
         <p className="text-sm text-primary-light">No post-event report yet. Generate one below.</p>}
     </div>
     <section className="space-y-4 rounded-2xl border border-line-strong bg-white p-5 shadow-sm sm:p-8">
@@ -98,7 +109,7 @@ export function AnalysisForm({ event, initialReport }: {
         <button type="submit" disabled={pending} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
           {pending ? "Generating analysis..." : "Generate analysis"}
         </button>
-        {pending && <p role="status" className="text-sm text-primary-light">Generating analysis, please wait...</p>}
+        {pending && <p role="status" className="text-sm text-primary-light">Generating analysis… This can take up to a minute and a half.</p>}
         {state.message && <p role="alert" className="text-sm text-red-700">{state.message}</p>}
       </form>
     </section>

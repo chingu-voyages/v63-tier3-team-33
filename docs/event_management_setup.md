@@ -51,8 +51,11 @@ data is owner-scoped and deleted with its event.
 ## Post-event analysis
 
 Set the server-only `NEXT_GEMINI_API_KEY` environment variable to enable Gemini
-3.8 Flash analysis. On an event's details page, the organizer supplies the
-actual end time in UTC, the start time's UTC offset, and any available
+3.8 Flash analysis. When Gemini 3.8 Flash is overloaded, rate limited or
+doesn't answer within 30 seconds, the request is retried once with Gemini 3.5
+Flash, which gets 60 seconds (this also applies to promotional drafts).
+
+On an event's details page, the organizer supplies the actual end time in UTC, the start time's UTC offset, and any available
 aggregate metrics. The app checks that the end is after the start and not in
 the future; the organizer is responsible for providing the actual end time
 and the correct offset, including daylight saving time. Existing event start
@@ -62,8 +65,13 @@ The optional engagement count is the number of distinct attendees who
 participated in at least one event activity. The analysis covers overall
 performance, strengths, improvements, attendance, demographics, revenue,
 engagement and recommendations; it identifies missing data rather than
-assuming results. The event dashboard displays submitted numbers separately
-from AI insights. The latest report and its submitted metrics are saved together
+assuming results. Recommendations are grouped into increasing attendance,
+improving revenue and audience targeting, with two to four actions each that
+cite the submitted figures. A group stays empty, with a note asking for the
+missing data, when actual attendance, revenue or the age breakdown wasn't
+entered. Reports saved before grouped recommendations still show their single
+recommendations paragraph. The event dashboard displays submitted numbers
+separately from AI insights. The latest report and its submitted metrics are saved together
 and can be reviewed later; generating another report replaces both. Deleting
 the event deletes its report. Database row-level security restricts report
 access to the event's authorized owner.
