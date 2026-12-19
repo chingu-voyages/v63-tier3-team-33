@@ -1,21 +1,35 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "@/app/_components/ui/icon";
 import { controlClass } from "@/app/onboarding/_components/form-controls";
 import { filterAttendees, type Attendee } from "@/lib/attendees/rules";
 import { AttendeeForm } from "./attendee-form";
 
+const buttonClass = "inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50/50 px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-50";
+
 export function AttendeeList({ eventId, attendees }: { eventId: string; attendees: Attendee[] }) {
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState("");
+  const [adding, setAdding] = useState(!attendees.length);
   const matches = filterAttendees(attendees, query);
   return (
-    <section className="space-y-5 rounded-2xl border border-line-strong bg-white p-5 shadow-sm sm:p-8">
-      <h2 className="text-xl font-bold text-primary">Attendees ({attendees.length})</h2>
-      <AttendeeForm eventId={eventId} onSaved={() => setQuery("")} />
-      <input type="search" aria-label="Search attendees" placeholder="Search by name or registration ID"
-        value={query} onChange={(e) => setQuery(e.target.value)} className={`${controlClass} h-11 px-4`} />
-      <ul className="divide-y divide-line text-sm text-primary-light">
+    <section aria-label="Attendees" className="space-y-4">
+      <div className="relative">
+        <Icon name="search" className="pointer-events-none absolute top-3.5 left-4 size-4 text-slate-400" />
+        <input type="search" aria-label="Search attendees" placeholder="Search attendees by name or registration ID..."
+          value={query} onChange={(e) => setQuery(e.target.value)} className={`${controlClass} h-11 pr-4 pl-11`} />
+      </div>
+      <div className="overflow-hidden rounded-2xl border border-line-strong bg-white shadow-sm">
+        <div className="flex items-center gap-2.5 border-b border-line p-5">
+          <span className="grid size-7 place-items-center rounded-lg bg-brand-100 text-brand-700"><Icon name="users" className="size-4" /></span>
+          <h2 className="mr-auto font-bold text-primary">Attendees <span className="font-normal text-slate-500">({attendees.length.toLocaleString("en-US")})</span></h2>
+          <button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className={buttonClass}>
+            <Icon name={adding ? "close" : "plus"} className="size-3.5" /> {adding ? "Close form" : "New attendee"}
+          </button>
+        </div>
+        {adding && <div className="border-b border-line p-5"><AttendeeForm eventId={eventId} onSaved={() => setQuery("")} /></div>}
+      <ul className="px-5 divide-y divide-line text-sm text-primary-light">
         {matches.map((attendee) => {
           const { registration_id: id, name, contact, source } = attendee;
           const open = editing === id;
@@ -34,9 +48,11 @@ export function AttendeeList({ eventId, attendees }: { eventId: string; attendee
           </li>;
         })}
       </ul>
-      <p role="status" className="text-sm text-primary-light">
-        {!matches.length && (attendees.length ? `No attendees match “${query.trim()}”.` : "No attendees yet. Add your first one above.")}
-      </p>
+        <p role="status" className={`border-line px-5 text-slate-500 ${matches.length ? "border-t py-4 text-xs" : "py-10 text-center text-sm"}`}>
+          {matches.length ? `Showing ${matches.length} of ${attendees.length} attendees` :
+            attendees.length ? `No attendees match “${query.trim()}”.` : "No attendees yet. Add your first one above."}
+        </p>
+      </div>
     </section>
   );
 }
