@@ -29,6 +29,10 @@ export function PromotionEditor({ initial, generating }: { initial: PromotionDra
 
   return (
     <div className="space-y-4">
+      <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="font-semibold">Review before sharing</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5">{draft.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+      </div>
       {sections.map(({ name, label, rows }) => <div key={name} className="space-y-2">
         <div className="flex items-center justify-between">
           <label htmlFor={`draft-${name}`} className="text-sm font-semibold text-primary">{label}</label>
