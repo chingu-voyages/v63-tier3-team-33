@@ -1,5 +1,5 @@
 import type { AnalysisMetrics } from "./rules.ts";
-import { calculatePerformance, removeUnsupportedNumbers } from "./performance.ts";
+import { calculatePerformance, REMOVED_TEXT, removeUnsupportedNumbers } from "./performance.ts";
 import { generateStructuredContent, type GeminiFailure } from "./gemini-client.ts";
 
 export const RECOMMENDATION_GROUPS = ["attendance", "revenue", "targeting"] as const;
@@ -69,7 +69,10 @@ export function isSavedReport(value: unknown): value is SavedReport {
     isRecommendations(recommendations, 0);
 }
 
-const trimAll = (actions: string[]) => actions.map((action) => action.trim());
+function checkActions(actions: string[], metrics: AnalysisMetrics): string[] {
+  const kept = actions.map((action) => removeUnsupportedNumbers(action, metrics)).filter((action) => action !== REMOVED_TEXT);
+  return kept.length ? kept : [REMOVED_TEXT];
+}
 
 export async function generateAnalysis(
   metrics: AnalysisMetrics,
@@ -104,9 +107,9 @@ export async function generateAnalysis(
       revenue: metrics.revenue === undefined ? "Revenue data was not provided." : revenue,
       engagement: metrics.engagedAttendees === undefined ? "Engagement data was not provided." : engagement,
       recommendations: {
-        attendance: metrics.attendance === undefined ? [] : trimAll(recommendations.attendance),
-        revenue: metrics.revenue === undefined ? [] : trimAll(recommendations.revenue),
-        targeting: hasAges ? trimAll(recommendations.targeting) : [],
+        attendance: metrics.attendance === undefined ? [] : checkActions(recommendations.attendance, metrics),
+        revenue: metrics.revenue === undefined ? [] : checkActions(recommendations.revenue, metrics),
+        targeting: hasAges ? checkActions(recommendations.targeting, metrics) : [],
       },
     },
   };

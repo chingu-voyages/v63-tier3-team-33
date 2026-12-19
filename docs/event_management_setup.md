@@ -77,8 +77,8 @@ the event deletes its report. Database row-level security restricts report
 access to the event's authorized owner.
 
 The app, not the AI, calculates attendance rate (attendance divided by tickets
-sold), expected versus actual attendance, percent of capacity sold and revenue
-per attendee. A figure shows N/A when a number it needs is missing or zero. The
+sold), expected versus actual attendance, percent of capacity sold, no-shows, unsold
+tickets and revenue per attendee. A figure shows N/A when a number it needs is missing or zero. The
 AI receives these figures, and any sentence in its report citing a number that
 was neither submitted nor calculated is removed before saving. This check does
 not cover numbers written as words. Reports saved earlier keep their AI text.

@@ -130,8 +130,9 @@ describe("Gemini analysis", () => {
         recommendations: { attendance: [], revenue: [], targeting: [] },
       },
     });
-    assert.deepEqual(await generateAnalysis({ attendance: 0, age18to24: 0, revenue: 0, engagedAttendees: 0 }, "synthetic", replying(report)), {
-      ok: true, report,
+    const withoutNumbers = { ...report, recommendations: { attendance: ["Send reminders."], revenue: ["Add a sponsor."], targeting: ["Invite students."] } };
+    assert.deepEqual(await generateAnalysis({ attendance: 0, age18to24: 0, revenue: 0, engagedAttendees: 0 }, "synthetic", replying(withoutNumbers)), {
+      ok: true, report: withoutNumbers,
     });
   });
 
@@ -143,6 +144,14 @@ describe("Gemini analysis", () => {
     });
     assert.ok(result.ok);
     assert.equal(result.report.revenue, "Each attendee brought in $15.43.");
+  });
+
+  it("removes unsupported numbers from recommended actions", async () => {
+    const groups = { ...recommendations, attendance: ["Remind the 80 attendees.", "Expect a 30% lift."], revenue: ["Raise prices 15%."] };
+    const result = await generateAnalysis({ attendance: 80, revenue: 10, currency: "USD" }, "synthetic", replying({ ...report, recommendations: groups }));
+    assert.ok(result.ok);
+    assert.deepEqual(result.report.recommendations.attendance, ["Remind the 80 attendees."]);
+    assert.match(result.report.recommendations.revenue[0], /removed/);
   });
 
   it("trims recommended actions", async () => {
