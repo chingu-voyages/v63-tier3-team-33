@@ -7,6 +7,7 @@ import type { SavedAnalysis } from "@/lib/analysis/data";
 import type { EventRecord } from "@/lib/events/data";
 import { CURRENCIES } from "@/lib/onboarding/event-settings-rules";
 import { EventReport } from "./event-report";
+import { TextSkeleton } from "@/app/_components/ui/skeleton";
 
 const fields: { name: MetricField; label: string; step?: string }[] = [
   { name: "attendance", label: "Actual attendance" },
@@ -60,6 +61,7 @@ export function AnalysisForm({ event, initialReport }: {
     <>
     <div ref={reportRef} tabIndex={-1} className="scroll-mt-6 outline-none">
       {currentReport ? <EventReport event={event} analysis={currentReport} isNew={!!state.saved && !state.message && !state.errors} /> :
+        pending ? <div aria-hidden="true" className="rounded-2xl border border-line-strong bg-white p-5 shadow-sm sm:p-8"><TextSkeleton /></div> :
         <p className="text-sm text-primary-light">No post-event report yet. Generate one below.</p>}
     </div>
     <section className="space-y-4 rounded-2xl border border-line-strong bg-white p-5 shadow-sm sm:p-8">

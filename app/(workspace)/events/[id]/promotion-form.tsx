@@ -6,6 +6,7 @@ import { FieldError, FormAlert } from "@/app/(auth)/_components/form";
 import { controlClass, Label } from "@/app/onboarding/_components/form-controls";
 import { generatePromotion, type PromotionState } from "./promotion-action";
 import { PromotionEditor } from "./promotion-editor";
+import { TextSkeleton } from "@/app/_components/ui/skeleton";
 
 const fields = [
   { name: "audience", label: "Target audience", placeholder: "e.g. Local creative professionals" },
@@ -72,6 +73,9 @@ export function PromotionForm({ eventId }: { eventId: string }) {
           {state.stale ? "Showing the previous response; your latest request did not generate new copy." :
             "This response uses the last submitted brief. Changes above require a new generation."}
         </p>}
+        {pending && !state.draft && <div aria-hidden="true" className="grid gap-4 lg:grid-cols-2">
+          {["email", "social"].map((item) => <div key={item} className="rounded-2xl border border-line-strong p-5"><TextSkeleton /></div>)}
+        </div>}
         {state.draft && <PromotionEditor key={state.version} initial={state.draft} generating={pending} />}
         {state.rawText && <section className="mt-4 space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-5">
           <h3 className="font-bold text-primary">Returned AI text (not ready to share)</h3>
