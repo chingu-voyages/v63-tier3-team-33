@@ -20,3 +20,15 @@ export async function submitAttendee(eventId: string, id: string | undefined, fo
   revalidatePath(`/events/${eventId}`);
   return {};
 }
+
+export async function setCheckedIn(eventId: string, id: string, checkedIn: boolean): Promise<boolean> {
+  await requireUser("manager", "admin");
+  try {
+    await saveAttendee(eventId, { checked_in_at: checkedIn ? new Date().toISOString() : null }, id);
+  } catch (error) {
+    console.error("[attendees]", error);
+    return false;
+  }
+  revalidatePath(`/events/${eventId}`);
+  return true;
+}
