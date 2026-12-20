@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/app/_components/ui/button";
 import { Icon } from "@/app/_components/ui/icon";
 import { CreationOptionCard } from "./creation-option-card";
@@ -12,6 +13,7 @@ import {
 const templates = ["Conference", "Webinar", "Workshop", "Networking"];
 
 export function EventCreationDialog() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<CreationMethod>("ai");
   const [selectedTemplate, setSelectedTemplate] = useState("Conference");
@@ -121,7 +123,10 @@ export function EventCreationDialog() {
                     variant={option.button.variant}
                     size="sm"
                     fullWidth
-                    onClick={() => setSelectedMethod(option.method)}
+                    onClick={() => {
+                      setSelectedMethod(option.method);
+                      router.push(option.method === "ai" ? "/events/new?assist=1" : "/events/new");
+                    }}
                     aria-label={option.button.ariaLabel}
                   >
                     {option.button.label} <Icon {...option.button.icon} />
