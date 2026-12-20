@@ -219,32 +219,6 @@ export const RESET_MESSAGES = {
   resetWindowExpired: "For your security, please verify a new code before choosing a password.",
 } as const;
 
-/**
- * How long after verifying the emailed code the user may set a new password.
- * Keeps an unattended, still-signed-in browser from being used later.
- */
-export const RESET_WINDOW_SECONDS = 15 * 60;
-
-/** Matches Supabase's JWT `amr` claim, which may be objects or plain strings. */
-export type AmrClaim = ReadonlyArray<{ method: string; timestamp: number } | string> | undefined;
-
-/**
- * True if the session proves the user just verified an emailed code.
- *
- * Supabase records verifying ANY emailed code as an "otp" entry in the
- * session's `amr` (authentication methods). Requiring one from the last
- * RESET_WINDOW_SECONDS means a merely signed-in session (password login)
- * can't use the reset form to change the password without the code.
- */
-export function canResetPassword(amr: AmrClaim, nowSeconds: number): boolean {
-  return (amr ?? []).some(
-    (entry) =>
-      typeof entry === "object" &&
-      entry.method === "otp" &&
-      nowSeconds - entry.timestamp <= RESET_WINDOW_SECONDS,
-  );
-}
-
 /** The parts of Supabase's `AuthError` we use (keeps this file framework-free). */
 export type AuthErrorLike = { code?: string; status?: number; message?: string };
 
