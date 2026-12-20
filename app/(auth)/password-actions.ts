@@ -10,6 +10,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { requireTrialAccess } from "@/lib/auth/session";
 import {
   clearPendingVerification,
   getPendingVerification,
@@ -112,6 +113,7 @@ export async function resetPassword(
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) return { error: RESET_MESSAGES.sessionMissing };
+  await requireTrialAccess(supabase);
   if (!canResetPassword(data.claims.amr as AmrClaim, Math.floor(Date.now() / 1000))) {
     return { error: RESET_MESSAGES.resetWindowExpired };
   }

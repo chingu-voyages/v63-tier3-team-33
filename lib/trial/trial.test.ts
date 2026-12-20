@@ -81,7 +81,7 @@ describe("trial rules", () => {
 
   it(`expires trials after ${TRIAL_HOURS} hours`, () => {
     const start = "2027-02-10T00:00:00Z";
-    assert.equal(isExpired(start, new Date("2027-02-10T23:59:00Z")), false);
+    assert.equal(isExpired(start, new Date("2027-02-10T23:59:59.999Z")), false);
     assert.equal(isExpired(start, new Date("2027-02-11T00:00:00Z")), true);
     assert.equal(isExpired("not a date", now), true);
   });
