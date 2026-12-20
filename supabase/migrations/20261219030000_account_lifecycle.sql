@@ -70,3 +70,33 @@ grant execute on function public.is_account_active() to authenticated;
 grant execute on function public.reactivate_own_account() to authenticated;
 grant execute on function public.disable_own_account() to authenticated;
 grant execute on function public.account_recently_authenticated() to authenticated;
+
+create policy "Only active accounts can use profiles"
+  on public.profiles as restrictive for all to authenticated
+  using ((select public.is_account_active())) with check ((select public.is_account_active()));
+create policy "Only active accounts can use organisations"
+  on public.organisations as restrictive for all to authenticated
+  using ((select public.is_account_active())) with check ((select public.is_account_active()));
+create policy "Only active accounts can use events"
+  on public.events as restrictive for all to authenticated
+  using ((select public.is_account_active())) with check ((select public.is_account_active()));
+create policy "Only active accounts can use event reports"
+  on public.event_reports as restrictive for all to authenticated
+  using ((select public.is_account_active())) with check ((select public.is_account_active()));
+create policy "Only active accounts can use comparison data"
+  on public.event_comparison_data as restrictive for all to authenticated
+  using ((select public.is_account_active())) with check ((select public.is_account_active()));
+create policy "Only active accounts can use their stored files"
+  on storage.objects as restrictive for all to authenticated
+  using (bucket_id not in ('profile-avatars', 'organisation-logos') or (select public.is_account_active()))
+  with check (bucket_id not in ('profile-avatars', 'organisation-logos') or (select public.is_account_active()));
+
+create or replace function public.has_role(required public.app_role)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select public.is_account_active() and exists (
+    select 1 from public.profiles
+    where id = (select auth.uid()) and role = required
+  );
+$$;
