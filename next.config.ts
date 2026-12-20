@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/symbology/*": ["./node_modules/@journey-to-code/symbology/{qr.js,style.js,symbology.wasm}"],
+  },
   /* config options here */
   experimental: {
     agentFeedback: true,
