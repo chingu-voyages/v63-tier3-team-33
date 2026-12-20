@@ -100,3 +100,43 @@ as $$
     where id = (select auth.uid()) and role = required
   );
 $$;
+
+create or replace function public.choose_account_type(chosen public.app_role)
+returns boolean
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_account_active() or chosen not in ('manager', 'guest') then return false; end if;
+  update public.profiles set role = chosen, role_chosen = true
+  where id = (select auth.uid()) and role_chosen = false;
+  return found;
+end;
+$$;
+
+create or replace function public.save_own_profile(
+  display_name text, picture_url text, picture_path text,
+  expected_url text, expected_path text
+)
+returns boolean
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_account_active() then raise exception 'Active account required'; end if;
+  if display_name is null or char_length(trim(display_name)) not between 1 and 100 then
+    raise exception 'Invalid display name';
+  end if;
+  if picture_url is not null and (picture_url !~ '^https://' or char_length(picture_url) > 2048) then
+    raise exception 'Invalid avatar URL';
+  end if;
+  if picture_path is not null and picture_path !~ (
+    '^' || (select auth.uid())::text || '/[0-9a-f-]{36}\.(png|jpg)$'
+  ) then raise exception 'Invalid avatar path'; end if;
+  if picture_path is not null and picture_url is null then raise exception 'Avatar URL required'; end if;
+  update public.profiles
+  set full_name = trim(display_name), avatar_url = picture_url, avatar_path = picture_path
+  where id = (select auth.uid())
+    and avatar_url is not distinct from expected_url
+    and avatar_path is not distinct from expected_path;
+  return found;
+end;
+$$;
