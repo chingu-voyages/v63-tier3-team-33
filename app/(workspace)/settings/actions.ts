@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { requireUser } from "@/lib/auth/session";
 import { clearPendingVerification } from "@/lib/auth/pending-verification";
+import { deleteAccountData } from "@/lib/auth/account-deletion";
 import { authErrorMessage, normaliseEmail, validateEmail } from "@/lib/auth/rules";
 import { AVATAR_BUCKET, avatarBytesMatchType, validateAvatar, validateProfile } from "@/lib/auth/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -116,7 +117,6 @@ export async function disableAccount(_state: SettingsState, formData: FormData):
   redirect(signOutError ? "/sign-in?disabled=partial" : "/sign-in?disabled=1");
 }
 
-
 export async function deleteAccount(_state: SettingsState, formData: FormData): Promise<SettingsState> {
   const user = await requireUser();
   if (formData.get("confirmation") !== "DELETE") return { error: "Type DELETE to confirm." };
@@ -139,5 +139,38 @@ export async function deleteAccount(_state: SettingsState, formData: FormData): 
     console.error("Could not verify account deletion configuration:", adminError?.message ?? "User not found");
     return { error: "Account deletion is unavailable. Please contact support." };
   }
-  return { error: "Account deletion is not configured. Please contact support." };
+  const result = await deleteAccountData({
+    async list(bucket, ownerId, offset, limit) {
+      const { data, error } = await supabase.storage.from(bucket).list(ownerId, {
+        offset, limit, sortBy: { column: "name", order: "asc" },
+      });
+      if (error) console.error("Could not list account files:", error.message);
+      return error ? null : data;
+    },
+    async remove(bucket, paths) {
+      const { error } = await supabase.storage.from(bucket).remove(paths);
+      if (error) console.error("Could not remove account files:", error.message);
+      return !error;
+    },
+    async deleteUser(ownerId) {
+      const { data: verified, error: verifyError } = await supabase.auth.getUser();
+      const { data: stillRecent, error: checkError } = await supabase.rpc("account_recently_authenticated");
+      if (verifyError || checkError || verified.user?.id !== ownerId || stillRecent !== true) {
+        console.error("Could not reverify account before deletion:", verifyError?.message ?? checkError?.message ?? "Session expired");
+        return false;
+      }
+      const { error } = await admin.auth.admin.deleteUser(ownerId);
+      if (error) console.error("Could not delete account:", error.message);
+      return !error;
+    },
+  }, user.id);
+  if (!result.ok) {
+    return { error: result.reason === "list" || result.reason === "folder"
+      ? "Could not safely list all account files. Please contact support."
+      : "Account deletion failed. Some uploaded files may already have been removed; please contact support." };
+  }
+  const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+  if (signOutError) console.error("Could not clear deleted account session:", signOutError.message);
+  await clearPendingVerification();
+  redirect("/sign-in?deleted=1");
 }
