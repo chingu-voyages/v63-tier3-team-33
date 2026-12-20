@@ -36,3 +36,37 @@ begin
   return public.is_account_active();
 end;
 $$;
+
+create function public.disable_own_account()
+returns boolean
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_account_active() then return false; end if;
+  update public.profiles
+  set is_disabled = true, disabled_at = clock_timestamp()
+  where id = (select auth.uid());
+  return found;
+end;
+$$;
+
+create function public.account_recently_authenticated()
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select public.is_account_active() and exists (
+    select 1 from auth.sessions s
+    where s.id = nullif((select auth.jwt()) ->> 'session_id', '')::uuid
+      and s.user_id = (select auth.uid())
+      and s.created_at > statement_timestamp() - interval '10 minutes'
+  );
+$$;
+
+revoke execute on function public.is_account_active() from public, anon;
+revoke execute on function public.reactivate_own_account() from public, anon;
+revoke execute on function public.disable_own_account() from public, anon;
+revoke execute on function public.account_recently_authenticated() from public, anon;
+grant execute on function public.is_account_active() to authenticated;
+grant execute on function public.reactivate_own_account() to authenticated;
+grant execute on function public.disable_own_account() to authenticated;
+grant execute on function public.account_recently_authenticated() to authenticated;
