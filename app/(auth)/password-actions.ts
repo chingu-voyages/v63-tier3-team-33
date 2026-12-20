@@ -12,21 +12,26 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireTrialAccess } from "@/lib/auth/session";
 import {
+  consumeRecoveryGrant,
+  hasRecoveryGrant,
+  issueRecoveryGrant,
+  recoverySession,
+} from "@/lib/auth/recovery";
+import {
   clearPendingVerification,
   getPendingVerification,
   setPendingVerification,
 } from "@/lib/auth/pending-verification";
 import {
   RESET_MESSAGES,
+  AUTH_MESSAGES,
   authErrorMessage,
-  canResetPassword,
   hasErrors,
   normaliseEmail,
   otpErrorMessage,
   validateEmail,
   validateOtp,
   validatePasswordPair,
-  type AmrClaim,
   type PasswordPairErrors,
 } from "@/lib/auth/rules";
 
@@ -70,12 +75,35 @@ export async function verifyResetCode(
   const supabase = await createClient();
   // Supabase checks the code is correct, unexpired and unused, then deletes it
   // so it can't be used again, and signs the user in (session cookies set).
-  const { error } = await supabase.auth.verifyOtp({
+  const { data, error } = await supabase.auth.verifyOtp({
     email: pending.email,
     token: code,
     type: "recovery",
   });
   if (error) return { error: otpErrorMessage(error, pending.sentAt, Date.now()) };
+
+  let authorized = false;
+  try {
+    if (data.session && data.user) {
+      const { data: verified, error: claimsError } = await supabase.auth.getClaims(data.session.access_token);
+      const session = recoverySession(verified?.claims);
+      if (!claimsError && session && session.userId === data.user.id && session.userId === data.session.user.id) {
+        authorized = await issueRecoveryGrant(session);
+      }
+    }
+  } catch {
+    console.error("[password reset] Could not create recovery authorization.");
+  }
+  if (!authorized) {
+    console.error("[password reset] Recovery authorization was not created.");
+    try {
+      const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+      if (signOutError) console.error("[password reset] Could not sign out after failed verification.");
+    } catch {
+      console.error("[password reset] Could not sign out after failed verification.");
+    }
+    return { error: AUTH_MESSAGES.generic };
+  }
 
   await clearPendingVerification();
   redirect("/reset-password");
@@ -114,20 +142,48 @@ export async function resetPassword(
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) return { error: RESET_MESSAGES.sessionMissing };
   await requireTrialAccess(supabase);
-  if (!canResetPassword(data.claims.amr as AmrClaim, Math.floor(Date.now() / 1000))) {
-    return { error: RESET_MESSAGES.resetWindowExpired };
+  const session = recoverySession(data.claims);
+  if (!session) return { error: RESET_MESSAGES.sessionMissing };
+  try {
+    if (!(await hasRecoveryGrant(session))) return { error: RESET_MESSAGES.resetWindowExpired };
+  } catch {
+    console.error("[password reset] Could not check recovery authorization.");
+    return { error: AUTH_MESSAGES.generic };
   }
 
   const errors = validatePasswordPair(password, confirmPassword);
   if (hasErrors(errors)) return { errors };
 
+  try {
+    if (!(await consumeRecoveryGrant(session))) return { error: RESET_MESSAGES.resetWindowExpired };
+  } catch {
+    console.error("[password reset] Could not consume recovery authorization.");
+    return { error: AUTH_MESSAGES.generic };
+  }
+
   // Supabase hashes the new password, invalidates the old one, and signs out
   // every OTHER session (other devices) for this user.
-  const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: authErrorMessage(error) };
+  let updateError;
+  try {
+    ({ error: updateError } = await supabase.auth.updateUser({ password }));
+  } catch {
+    console.error("[password reset] Could not update the password.");
+    return { error: `${AUTH_MESSAGES.generic} ${RESET_MESSAGES.resetWindowExpired}` };
+  }
+  if (updateError) return { error: `${authErrorMessage(updateError)} ${RESET_MESSAGES.resetWindowExpired}` };
 
   // Security policy: end this session too, so the user proves the new
   // password works by signing in with it.
-  await supabase.auth.signOut({ scope: "local" });
+  let signedOut = false;
+  try {
+    const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+    signedOut = !signOutError;
+  } catch {
+    signedOut = false;
+  }
+  if (!signedOut) {
+    console.error("[password reset] Could not sign out after the password change.");
+    return { error: "Your password was updated, but we couldn't sign you out. Please sign out and sign in again." };
+  }
   redirect("/sign-in?reset=1");
 }

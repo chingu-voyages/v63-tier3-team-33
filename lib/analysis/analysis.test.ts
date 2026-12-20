@@ -214,6 +214,17 @@ describe("Gemini analysis", () => {
       assert.deepEqual(await generate({ revenue: ["Build on £1,234.50 with sponsors.", "Try a merch stand."] }), { ok: false, reason: "empty" });
     });
 
+    it("removes unsupported figures before deciding whether actions are grounded", async () => {
+      const result = await generate({ attendance: [
+        "80 people attended. Aim for 500 next time.",
+        "Follow up with the 80 attendees.",
+      ] });
+      assert.deepEqual(result.ok && result.report.recommendations.attendance,
+        ["80 people attended.", "Follow up with the 80 attendees."]);
+      assert.deepEqual(await generate({ attendance: ["80 attended and 500 did not.", "Follow up with 80 attendees."] }),
+        { ok: false, reason: "empty" });
+    });
+
     it("ignores groups whose data wasn't submitted", async () => {
       const result = await generateAnalysis({ attendance: 80 }, "synthetic",
         withGroups({ attendance: ["80 came.", "80 of them stayed."], revenue: ["Sell merch.", "Add sponsors."] }));
