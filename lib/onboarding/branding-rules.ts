@@ -18,6 +18,7 @@ export const DEFAULT_BRANDING = {
 
 export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 export const LOGO_TYPES = ["image/png", "image/jpeg", "image/svg+xml"] as const;
+export type LogoType = (typeof LOGO_TYPES)[number];
 
 export type BrandingInput = {
   brandName: string;
@@ -37,6 +38,7 @@ export const BRANDING_MESSAGES = {
   fontMissing: "Choose a font.",
   logoType: "Upload a PNG, JPG or SVG file.",
   logoSize: "Your logo must be 2MB or smaller.",
+  logoContent: "That file isn't a valid PNG, JPG or SVG image.",
   saveFailed: "We couldn't save your branding. Please try again.",
 } as const;
 
@@ -105,4 +107,84 @@ export function validateBranding(input: BrandingInput, logo: LogoUpload): Brandi
   if (logoError) errors.logo = logoError;
 
   return errors;
+}
+
+// --- Logo content and storage -------------------------------------------------
+
+/** The Supabase Storage bucket for logos. Created by supabase/migrations/*_organisations_and_branding.sql. */
+export const LOGO_BUCKET = "organisation-logos";
+
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const JPEG_SIGNATURE = [0xff, 0xd8, 0xff];
+
+function startsWith(bytes: Uint8Array, signature: readonly number[]): boolean {
+  return signature.every((byte, index) => bytes[index] === byte);
+}
+
+/**
+ * SVG is XML, so a file can carry script. A logo is only shown in an <img> (which
+ * never runs scripts), but the file also has a public URL. This refuses the usual
+ * ways a script gets in. It's a deny-list, not a full sanitiser. Embedded raster
+ * images (data:image/...) are allowed, because real logos use them.
+ */
+export function isSafeSvg(text: string): boolean {
+  if (!/<svg[\s>]/i.test(text)) return false;
+  const unsafe =
+    /<\s*\/?\s*(script|foreignObject|iframe|embed|object)\b|<!ENTITY|\son[a-z]+\s*=|(href|src)\s*=\s*["']?\s*(javascript:|data:text\/html)/i;
+  return !unsafe.test(text);
+}
+
+/**
+ * Does the file's content match the type it claims? The type came from the
+ * browser (it's based on the file name), so check the bytes as well.
+ */
+export function logoBytesMatchType(bytes: Uint8Array, type: string): boolean {
+  if (type === "image/png") return startsWith(bytes, PNG_SIGNATURE);
+  if (type === "image/jpeg") return startsWith(bytes, JPEG_SIGNATURE);
+  if (type === "image/svg+xml") return isSafeSvg(new TextDecoder().decode(bytes));
+  return false;
+}
+
+export async function logoContentMatches(file: File): Promise<boolean> {
+  return logoBytesMatchType(new Uint8Array(await file.arrayBuffer()), file.type);
+}
+
+function isLogoType(value: string): value is LogoType {
+  return (LOGO_TYPES as readonly string[]).includes(value);
+}
+
+const LOGO_EXTENSIONS: Record<LogoType, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/svg+xml": "svg",
+};
+
+/**
+ * Where a logo is stored: "<owner id>/<random id>.<ext>". The owner's folder is
+ * what the storage policies check. A new random name for each upload means a
+ * replaced logo never comes back under its old URL. Returns null for a type we
+ * don't accept.
+ */
+export function logoStoragePath(ownerId: string, type: string, fileId: string): string | null {
+  if (!isLogoType(type)) return null;
+  return `${ownerId}/${fileId}.${LOGO_EXTENSIONS[type]}`;
+}
+
+export type LogoPlan = {
+  /** What organisations.logo_path should hold once the save succeeds. */
+  nextPath: string | null;
+  /** The new file to upload, if any. */
+  uploadPath: string | null;
+  /** The file it replaces or removes, to delete once the row no longer points at it. */
+  removePath: string | null;
+};
+
+/**
+ * What a branding save does with the logo. The current logo stays unless the
+ * person chose a new file or asked to remove it.
+ */
+export function planLogoChange(current: string | null, logo: LogoUpload, uploadPath: string | null): LogoPlan {
+  if (logo.file && uploadPath) return { nextPath: uploadPath, uploadPath, removePath: current };
+  if (logo.remove) return { nextPath: null, uploadPath: null, removePath: current };
+  return { nextPath: current, uploadPath: null, removePath: null };
 }

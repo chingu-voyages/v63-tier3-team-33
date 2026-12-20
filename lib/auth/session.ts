@@ -1,18 +1,29 @@
 import "server-only";
-import type { User } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { homePathFor, isRole, isSelfServiceRole, type Role } from "./rules";
 import { isDemoVisitor } from "./signin";
+import { readTrialAccess } from "@/lib/trial/access";
 
-type ProfileRow = { full_name: string; role: string; role_chosen: boolean };
+type ProfileRow = { full_name: string; avatar_url: string | null; role: string; role_chosen: boolean };
 
 export type CurrentUser = {
   id: string;
   fullName: string;
+  avatarUrl: string | null;
   role: Role;
+  /** A guest trial account (see lib/trial). */
+  isTrial: boolean;
 };
+
+export async function requireTrialAccess(supabase: SupabaseClient): Promise<"active" | "regular"> {
+  const status = await readTrialAccess(supabase);
+  if (status === "expired") redirect("/sign-in?trial_expired=1");
+  if (status === "missing") redirect("/sign-in");
+  return status;
+}
 
 /**
  * Picks the landing page right after sign-in/verification, using the metadata
@@ -30,8 +41,8 @@ export function landingPathFor(user: User): string {
 }
 
 /**
- * The real permission check. Roles come from `public.profiles`, which only
- * admins can modify (enforced by RLS; see supabase/migrations).
+ * The real permission check. Roles come from `public.profiles`; only admins
+ * can modify roles (enforced by RLS and the profile update function).
  *
  * Use at the top of every protected Server Component or Server Action:
  *   requireUser()                    -> any signed-in, verified user
@@ -54,14 +65,16 @@ export async function requireUser(...allowed: Role[]): Promise<CurrentUser> {
   const userId = data?.claims.sub;
   if (!userId) redirect("/sign-in");
 
-  // Never let an anonymous Supabase session act as an account. (Guest access
-  // is the public /demo, which has no session; see lib/auth/signin.ts. This is
-  // the safety net in case anonymous sign-ins are ever switched on.)
+  // Never let an anonymous Supabase session act as an account. (Guest trials
+  // are real accounts created by the server; see lib/trial. This is the safety
+  // net in case anonymous sign-ins are ever switched on.)
   if (isDemoVisitor(data.claims)) redirect("/sign-in");
+
+  const trialAccess = await requireTrialAccess(supabase);
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role, role_chosen")
+    .select("full_name, avatar_url, role, role_chosen")
     .eq("id", userId)
     .maybeSingle<ProfileRow>();
   const role = profile?.role;
@@ -75,7 +88,6 @@ export async function requireUser(...allowed: Role[]): Promise<CurrentUser> {
   if (allowed.length > 0 && !allowed.includes(role)) {
     redirect(homePathFor(role));
   }
-
-  return { id: userId, fullName: profile.full_name, role };
+  return { id: userId, fullName: profile.full_name, avatarUrl: profile.avatar_url, role, isTrial: trialAccess === "active" };
 }
 

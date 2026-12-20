@@ -11,7 +11,7 @@ export function Logo() {
         <span className="block text-3xl leading-9 font-extrabold tracking-tight text-slate-900">
           Event<span className="text-brand-600">Planner</span>
         </span>
-        <span className="block text-xs font-semibold tracking-wider text-slate-400 uppercase">
+        <span className="block text-xs font-semibold tracking-wider text-slate-600 uppercase">
           Plan • Manage • Analyze
         </span>
       </span>

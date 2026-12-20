@@ -13,7 +13,15 @@ const ACCOUNT_OPTIONS: { value: SelfServiceRole; title: string; description: str
   { value: "guest", title: "Guest", description: "RSVP to events you're invited to", icon: <UsersIcon /> },
 ];
 
-export function AccountTypePicker({ defaultValue = "manager", error }: { defaultValue?: string; error?: string }) {
+export function AccountTypePicker({
+  defaultValue = "manager",
+  error,
+  titles,
+}: {
+  defaultValue?: string;
+  error?: string;
+  titles?: Record<SelfServiceRole, string>;
+}) {
   return (
     <fieldset className="space-y-1.5">
       <legend className={`${labelClass} mb-1.5 text-slate-500`}>Select account type</legend>
@@ -41,8 +49,8 @@ export function AccountTypePicker({ defaultValue = "manager", error }: { default
               {option.icon}
             </span>
             <span className="min-w-0">
-              <span className="block text-sm font-bold text-slate-900">{option.title}</span>
-              <span className="block text-[11px] text-slate-500">{option.description}</span>
+              <span className="block text-sm font-bold text-slate-900">{titles?.[option.value] ?? option.title}</span>
+              <span className="block text-[11px] text-slate-600">{option.description}</span>
             </span>
           </label>
         ))}
@@ -59,7 +67,7 @@ export function ReferralSelect({ defaultValue = "" }: { defaultValue?: string })
         <label htmlFor="field-referralSource" className={labelClass}>
           How did you hear about us
         </label>
-        <span className="text-[11px] font-medium text-slate-400">Optional</span>
+        <span className="text-[11px] font-medium text-slate-600">Optional</span>
       </div>
       <div className="relative">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" />

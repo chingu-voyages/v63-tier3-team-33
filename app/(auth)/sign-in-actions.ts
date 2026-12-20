@@ -1,6 +1,6 @@
 "use server";
 
-// Email + password sign-in, sign-out and "Continue as Guest" (SCRUM-10).
+// Email + password sign-in, sign-out (SCRUM-10) and "Try the demo" (SCRUM-33).
 //
 // Supabase Auth checks the password (it stores only a hash) and rate-limits
 // attempts per IP. We add validation, the account-type check, the
@@ -9,7 +9,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { clearPendingVerification, setPendingVerification } from "@/lib/auth/pending-verification";
-import { AUTH_MESSAGES, authErrorMessage, hasErrors, homePathFor, isRole } from "@/lib/auth/rules";
+import { AUTH_MESSAGES, authErrorMessage, hasErrors, isRole } from "@/lib/auth/rules";
 import {
   accountTypeMismatch,
   isDemoVisitor,
@@ -17,6 +17,10 @@ import {
   validateSignIn,
   type SignInErrors,
 } from "@/lib/auth/signin";
+import { homePathWithProgress } from "@/lib/onboarding/progress";
+import { reactivateAccount } from "@/lib/auth/reactivation";
+import { startTrial } from "@/lib/trial/accounts";
+import { scannerReturnPath } from "@/lib/qr/rules";
 
 export type SignInState = {
   message?: string;
@@ -53,6 +57,10 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   if (error || !data.user) {
     return { message: error ? authErrorMessage(error) : AUTH_MESSAGES.generic, values };
   }
+  if (!(await reactivateAccount(supabase))) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { message: AUTH_MESSAGES.generic, values };
+  }
 
   // The password is correct from here on. Read the real role from `profiles`
   // (never from the token, which users can edit).
@@ -77,7 +85,9 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     return { errors: { accountType: mismatch }, values };
   }
 
-  redirect(homePathFor(role));
+  const scanner = scannerReturnPath(formData.get("next"));
+  if (scanner && (role === "manager" || role === "admin")) redirect(scanner);
+  redirect(await homePathWithProgress(supabase, data.user.id, role));
 }
 
 // --- Sign out ---------------------------------------------------------------
@@ -93,23 +103,36 @@ export async function signOut(): Promise<void> {
 
 // --- Continue as Guest ------------------------------------------------------
 
+export type GuestState = { message?: string };
+
 /**
- * "Continue as Guest" opens the public demo. It deliberately creates NO
- * session: there is nothing to sign in to, so a demo visitor can't reach any
- * account data, and no database rows are created. If the visitor is already
- * signed in (or holds an anonymous Supabase session), we leave that alone.
+ * "Try the demo" starts a guest trial (SCRUM-33): a throwaway organizer account
+ * with sample data, deleted after 24 hours (see lib/trial). Someone already
+ * signed in, including to a trial, goes to their own home instead, so a second
+ * click doesn't create another trial. Anonymous Supabase sessions are never
+ * treated as signed in.
  */
-export async function continueAsGuest(): Promise<void> {
+export async function continueAsGuest(): Promise<GuestState> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  // A real account goes to its own home; an anonymous session or no session sees the demo.
   if (data?.claims && !isDemoVisitor(data.claims)) {
     const { data: profile } = await supabase
       .from("profiles")
       .select("role")
       .eq("id", data.claims.sub)
       .maybeSingle<{ role: string }>();
-    if (profile && isRole(profile.role)) redirect(homePathFor(profile.role));
+    if (profile && isRole(profile.role)) {
+      redirect(await homePathWithProgress(supabase, data.claims.sub, profile.role));
+    }
   }
-  redirect("/demo");
+
+  const result = await startTrial();
+  if (!result.ok) {
+    return {
+      message: result.reason === "busy"
+        ? "A lot of people are trying EventPlanner right now. Please try again in a few minutes."
+        : "The guest trial isn't available right now. Please try again later.",
+    };
+  }
+  redirect("/dashboard");
 }

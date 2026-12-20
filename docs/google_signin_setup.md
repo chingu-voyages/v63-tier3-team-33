@@ -16,6 +16,11 @@ Supabase validates Google's response, creates or links the user
    └─ ?error=… ──► /sign-in?oauth_error=<key> with a friendly message
 ```
 
+New Google users choose an account type and accept the Terms of Service and
+Privacy Policy before continuing. As with email sign-up, their optional
+marketing preference and acceptance timestamp are stored in user metadata.
+Returning users retain their existing account type and are not asked again.
+
 ## One-time setup
 
 1. **Run the migration** `supabase/migrations/20261128000000_google_profiles.sql`
@@ -35,9 +40,32 @@ Supabase validates Google's response, creates or links the user
    - **Site URL:** the app's public URL.
    - **Redirect URLs:** add `<app URL>/auth/callback` (and
      `http://localhost:3000/auth/callback` for local development).
+   - Add each stable Production domain and preview callback URL that needs to
+     work. If your Supabase project supports wildcard redirect patterns, an
+     entry such as `https://*.vercel.app/auth/callback` may cover Vercel Preview
+     hostnames; exact URLs are safer and should be used if wildcard redirects are
+     unavailable or rejected. Wildcards must cover Supabase redirect allowlisting
+     only; they do not replace the Google Authorized Redirect URI.
 5. **Optional:** set `NEXT_PUBLIC_SITE_URL` (for example in Vercel) so the
    callback URL doesn't depend on request headers. Without it, the app uses
-   the request's own host.
+   the request's own host. For environment-specific control, set server-only
+   `OAUTH_SITE_URL` for Production and `OAUTH_PREVIEW_URL` for Preview.
+   Never set these to `http://localhost:3000` for a deployed environment.
+   Preview deployments use `VERCEL_URL` as the actual deployment hostname when
+   `OAUTH_PREVIEW_URL` is unset. Production uses `OAUTH_SITE_URL`,
+   `NEXT_PUBLIC_SITE_URL`, `VERCEL_PROJECT_PRODUCTION_URL`, or the verified
+   request origin in that order.
+
+The app callback strategy is:
+
+| Environment | Callback origin |
+| --- | --- |
+| Local | `http://localhost:3000` |
+| Vercel Preview | `<actual preview deployment>/auth/callback` |
+| Vercel Production | `<canonical production domain>/auth/callback` |
+
+Forwarded host headers are used only for a same-host HTTPS callback in
+deployed environments and are not allowed to provide arbitrary origins.
 
 The Google client secret goes only in the Supabase dashboard. Never put it in
 the repo or `.env`.

@@ -1,0 +1,50 @@
+export type EventInput = {
+  name: string;
+  date: string;
+  time: string;
+  location: string;
+  description: string;
+  attendance: string;
+};
+
+export type EventErrors = Partial<Record<keyof EventInput, string>>;
+
+export const EMPTY_EVENT: EventInput = {
+  name: "", date: "", time: "", location: "", description: "", attendance: "",
+};
+
+export function readEventForm(form: FormData): EventInput {
+  const field = (name: keyof EventInput) => {
+    const value = form.get(name);
+    return typeof value === "string" ? value.trim() : "";
+  };
+  return {
+    name: field("name"), date: field("date"), time: field("time"),
+    location: field("location"), description: field("description"), attendance: field("attendance"),
+  };
+}
+
+export function validateEvent(input: EventInput): EventErrors {
+  const errors: EventErrors = {};
+  if (!input.name || input.name.length > 150) errors.name = "Enter an event name of up to 150 characters.";
+  if (!input.location || input.location.length > 250) errors.location = "Enter a location of up to 250 characters.";
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(input.date) ? new Date(`${input.date}T00:00:00Z`) : null;
+  if (!date || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== input.date || input.date.startsWith("0000")) {
+    errors.date = "Enter a valid date.";
+  }
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) errors.time = "Enter a valid time.";
+  if (input.description.length > 5000) errors.description = "Enter a description of up to 5,000 characters.";
+  if (input.attendance && (!/^\d+$/.test(input.attendance) || Number(input.attendance) > 2147483647)) {
+    errors.attendance = "Enter a whole number between 0 and 2,147,483,647.";
+  }
+  return errors;
+}
+
+export function sortEvents<T extends { event_date: string; event_time: string }>(events: T[], today: string): T[] {
+  return [...events].sort((a, b) => {
+    const aUpcoming = a.event_date >= today;
+    const bUpcoming = b.event_date >= today;
+    if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
+    return `${a.event_date}T${a.event_time}`.localeCompare(`${b.event_date}T${b.event_time}`);
+  });
+}

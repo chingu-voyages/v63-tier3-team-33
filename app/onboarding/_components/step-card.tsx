@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
-import { IconBadge } from "@/app/(auth)/_components/form";
+import { IconBadge } from "@/app/_components/ui/icon-badge";
 
-type Props = { icon: ReactNode; title: string; subtitle: string; children: ReactNode };
+type Props = {
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+};
 
 export function StepCard({ icon, title, subtitle, children }: Props) {
   return (
@@ -9,7 +14,9 @@ export function StepCard({ icon, title, subtitle, children }: Props) {
       <header className="mb-8 flex items-center gap-4 rounded-2xl border border-brand-100 bg-brand-50/60 p-5">
         <IconBadge>{icon}</IconBadge>
         <div>
-          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">{title}</h1>
+          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
+            {title}
+          </h1>
           <p className="text-sm text-slate-500">{subtitle}</p>
         </div>
       </header>

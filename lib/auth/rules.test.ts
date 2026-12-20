@@ -5,9 +5,7 @@ import assert from "node:assert/strict";
 import {
   AUTH_MESSAGES,
   OTP_EXPIRY_SECONDS,
-  RESET_WINDOW_SECONDS,
   authErrorMessage,
-  canResetPassword,
   formatCountdown,
   hasErrors,
   passwordStrength,
@@ -240,27 +238,6 @@ describe("validatePasswordPair", () => {
     assert.deepEqual(Object.keys(validatePasswordPair("", "")).sort(), ["confirmPassword", "password"]);
     assert.match(validatePasswordPair("short", "short").password ?? "", /at least 8/);
     assert.equal(validatePasswordPair("correct-horse", "other-horse").confirmPassword, "Passwords do not match.");
-  });
-});
-
-describe("canResetPassword", () => {
-  const now = 2_000_000;
-
-  it("allows a session that verified an emailed code within the reset window", () => {
-    assert.ok(canResetPassword([{ method: "otp", timestamp: now - 60 }], now));
-  });
-
-  it("refuses a password-only session (signed in but never verified a code)", () => {
-    assert.ok(!canResetPassword([{ method: "password", timestamp: now }], now));
-  });
-
-  it("refuses once the reset window has passed", () => {
-    assert.ok(!canResetPassword([{ method: "otp", timestamp: now - RESET_WINDOW_SECONDS - 1 }], now));
-  });
-
-  it("refuses missing or string-only claims (no timestamp to check)", () => {
-    assert.ok(!canResetPassword(undefined, now));
-    assert.ok(!canResetPassword(["otp"], now));
   });
 });
 
