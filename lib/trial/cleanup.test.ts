@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { cleanUpExpiredTrials, deleteTrial } from "./cleanup.ts";
+import { isAuthorizedCronRequest } from "./schedule.ts";
 
 type Account = { id: string; created_at: string; app_metadata: { trial?: boolean } };
 
@@ -75,6 +76,15 @@ function trialService(initial: Account[]) {
 }
 
 const now = new Date("2026-01-02T00:00:00Z");
+
+describe("trial cleanup schedule", () => {
+  it("accepts only the configured cron bearer secret", () => {
+    assert.equal(isAuthorizedCronRequest("Bearer cron-secret", "cron-secret"), true);
+    assert.equal(isAuthorizedCronRequest("Bearer wrong", "cron-secret"), false);
+    assert.equal(isAuthorizedCronRequest(null, "cron-secret"), false);
+    assert.equal(isAuthorizedCronRequest("Bearer cron-secret", undefined), false);
+  });
+});
 
 describe("trial cleanup", () => {
   it("lists every page before deleting and is safe to repeat", async () => {
