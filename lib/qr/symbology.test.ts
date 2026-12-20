@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { loadQr } from "@journey-to-code/symbology";
 import { styledQr } from "@journey-to-code/symbology/style";
 import { QR_PRESETS, qrPresetFor, ticketPayload } from "./rules.ts";
+import { renderQrWithFallback } from "./browser.ts";
 
 test("each random preset verifies branded tickets and scanner links", async () => {
   const qr = await loadQr();
@@ -23,4 +24,13 @@ test("each random preset verifies branded tickets and scanner links", async () =
       assert.ok(result.parts?.logo);
     }
   }
+});
+
+test("QR rendering retries without a logo and then uses plain black", () => {
+  const renders = [
+    () => { throw new Error("logo failed"); },
+    () => ({ verified: false }),
+    () => ({ verified: true }),
+  ];
+  assert.equal(renderQrWithFallback(renders, (result) => result.verified).value.verified, true);
 });
