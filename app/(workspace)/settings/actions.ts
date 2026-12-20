@@ -6,26 +6,39 @@ import { authErrorMessage, normaliseEmail, validateEmail } from "@/lib/auth/rule
 import { validateProfile } from "@/lib/auth/profile";
 import { createClient } from "@/lib/supabase/server";
 
-export type SettingsState = { error?: string; notice?: string };
+export type SettingsState = { error?: string; notice?: string; avatarUrl?: string };
 
 export async function saveProfile(_state: SettingsState, formData: FormData): Promise<SettingsState> {
-  await requireUser();
+  const user = await requireUser();
   const fullName = String(formData.get("fullName") ?? "").trim();
   const avatarUrl = String(formData.get("avatarUrl") ?? "").trim();
   const invalid = validateProfile(fullName, avatarUrl);
   if (invalid) return { error: invalid };
-
   const supabase = await createClient();
-  const { error } = await supabase.rpc("update_own_profile", {
+  const { data: current, error: currentError } = await supabase
+    .from("profiles")
+    .select("avatar_url, avatar_path")
+    .eq("id", user.id)
+    .single<{ avatar_url: string | null; avatar_path: string | null }>();
+  if (currentError || !current) {
+    console.error("Could not load profile for update:", currentError?.message);
+    return { error: "Could not load your profile. Please try again." };
+  }
+
+  const nextPath = avatarUrl === current.avatar_url ? current.avatar_path : null;
+  const { data: saved, error } = await supabase.rpc("save_own_profile", {
     display_name: fullName,
     picture_url: avatarUrl || null,
+    picture_path: nextPath,
+    expected_url: current.avatar_url,
+    expected_path: current.avatar_path,
   });
-  if (error) {
-    console.error("Could not update profile:", error.message);
-    return { error: "Could not save your profile. Please try again." };
+  if (error || !saved) {
+    console.error("Could not update profile:", error?.message ?? "Profile changed concurrently");
+    return { error: "Could not save your profile. It may have changed elsewhere; refresh and try again." };
   }
   revalidatePath("/", "layout");
-  return { notice: "Profile saved." };
+  return { notice: "Profile saved.", avatarUrl };
 }
 
 export async function changeEmail(_state: SettingsState, formData: FormData): Promise<SettingsState> {
