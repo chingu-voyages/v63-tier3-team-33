@@ -18,6 +18,8 @@ Choose **Try the demo** to explore with sample events, without an account.
   insights and grouped recommendations.
 - **Accounts and branding:** email or Google sign-in, password reset, and guided
   organisation, brand and event setup.
+- **Installable app:** add EventPlanner to your home screen or desktop. A branded
+  offline page appears when a full page navigation cannot reach the server.
 
 ## Additional features
 
@@ -47,13 +49,26 @@ You need Git, Node.js 26 or newer, and access to the team's Supabase project.
    npm ci
    ```
 2. Copy `.env.example` to `.env.local` and fill in the values it describes.
-   Never commit real credentials.
+   Set `NEXT_PUBLIC_SITE_URL` to the public site URL for social previews on
+   non-Vercel deployments. Never commit real credentials.
 3. Apply the migrations in `supabase/migrations` to your Supabase project, in
    order (for example with `supabase db push`).
 4. Start the app with `npm run dev` and open <http://localhost:3000>.
 
 On Windows, open the project folder with an uppercase drive letter (`E:\`, not
 `e:\`); otherwise `npm run build` fails on `/_global-error`.
+
+## Installing and offline access
+
+On supported browsers, use the browser's install option to add EventPlanner to
+your device. On iOS, use Share > Add to Home Screen. Installation and the
+service worker require HTTPS (or localhost), and the service worker is enabled
+in production builds only.
+
+An internet connection is required to view or change events and account data.
+The service worker caches only the public offline page; it does not cache
+authenticated pages, API responses, or changes made offline. Browser support and
+install prompts vary by device.
 
 ## Commands
 
