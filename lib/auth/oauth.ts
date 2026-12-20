@@ -12,32 +12,87 @@ import { homePathFor, isRole, isSelfServiceRole, type Role } from "./rules.ts";
 
 export const OAUTH_PROVIDER = "google";
 
-function httpOrigin(value: string | undefined): string | undefined {
+function httpOrigin(value: string | undefined, allowedProtocols?: "local" | "deployed"): string | undefined {
   if (!value) return undefined;
   try {
     const url = new URL(value);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return undefined;
+    if (url.username || url.password || url.search || url.hash || url.pathname !== "/") return undefined;
+    if (allowedProtocols === "local") {
+      if (url.protocol !== "http:" && url.protocol !== "https:") return undefined;
+    } else if (allowedProtocols === "deployed") {
+      if (url.protocol !== "https:") return undefined;
+    } else if (url.protocol !== "http:" && url.protocol !== "https:") return undefined;
     return url.origin;
   } catch {
     return undefined;
   }
 }
 
-export function oauthCallbackOrigin(
-  configured: string | undefined,
-  requestOrigin: string | undefined,
-  vercelUrl: string | undefined,
-): string {
-  const request = httpOrigin(requestOrigin);
-  if (request) return request;
+export type OAuthCallbackEnvironment = {
+  vercelEnv?: string;
+  vercelUrl?: string;
+  productionUrl?: string;
+  configuredUrl?: string;
+  previewUrl?: string;
+  requestOrigin?: string;
+};
 
-  const publicConfigured = httpOrigin(configured);
-  if (publicConfigured) return publicConfigured;
+function withHttps(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  return value.startsWith("http://") || value.startsWith("https://") ? value : `https://${value}`;
+}
 
-  const vercel = httpOrigin(vercelUrl?.startsWith("http") ? vercelUrl : `https://${vercelUrl}`);
-  if (vercel) return vercel;
+export function oauthCallbackOrigin(environment: OAuthCallbackEnvironment): string {
+  const vercelEnv = environment.vercelEnv?.toLowerCase();
+  const request = httpOrigin(environment.requestOrigin, vercelEnv ? "deployed" : "local");
 
+  if (vercelEnv === "preview") {
+    const origin =
+      httpOrigin(environment.previewUrl, "deployed") ??
+      httpOrigin(withHttps(environment.vercelUrl), "deployed");
+    if (!origin) throw new Error("Preview callback origin is missing.");
+    return origin;
+  }
+
+  if (vercelEnv === "production") {
+    const origin =
+      httpOrigin(environment.configuredUrl, "deployed") ??
+      httpOrigin(withHttps(environment.productionUrl), "deployed") ??
+      httpOrigin(withHttps(environment.vercelUrl), "deployed");
+    if (!origin) throw new Error("Production callback origin is missing.");
+    return origin;
+  }
+
+  if (vercelEnv === "development" || vercelEnv === "local") {
+    const configured = httpOrigin(environment.configuredUrl, "local");
+    if (configured) {
+      const url = new URL(configured);
+      if (url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]") return configured;
+    }
+    if (request) return request;
+    return "http://localhost:3000";
+  }
+
+  if (vercelEnv) {
+    throw new Error(`Unsupported Vercel environment: ${environment.vercelEnv}.`);
+  }
+
+  const configured = httpOrigin(environment.configuredUrl, "local");
+  if (configured) {
+    const url = new URL(configured);
+    if (url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "::1") return configured;
+  }
+  if (request) {
+    const url = new URL(request);
+    if (url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "::1") return request;
+  }
   return "http://localhost:3000";
+}
+
+export function oauthCallbackUrl(environment: OAuthCallbackEnvironment, next: string | null | undefined): string {
+  const origin = oauthCallbackOrigin(environment);
+  const target = safeNextPath(next, "");
+  return `${origin}/auth/callback${target ? `?next=${encodeURIComponent(target)}` : ""}`;
 }
 
 export function validateGoogleAccountChoice(accountType: string, acceptedTerms: boolean): {
@@ -70,6 +125,7 @@ export function safeNextPath(next: string | null | undefined, fallback = "/dashb
 // --- Error handling ---------------------------------------------------------
 
 export const OAUTH_ERRORS = {
+  configuration: "Google sign-in is not configured for this environment. Try again later or use email and password.",
   cancelled: "Google sign-in was cancelled. You can try again or use your email and password.",
   emailUnavailable:
     "Google didn't share an email address, so we can't create or find your account. Use email and password instead.",

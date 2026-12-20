@@ -9,7 +9,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { OAUTH_ERRORS, OAUTH_PROVIDER, oauthCallbackOrigin, safeNextPath } from "@/lib/auth/oauth";
+import { OAUTH_ERRORS, OAUTH_PROVIDER, oauthCallbackUrl } from "@/lib/auth/oauth";
 
 /**
  * Where Google should send the user back to. Built from the configured site
@@ -19,15 +19,16 @@ import { OAUTH_ERRORS, OAUTH_PROVIDER, oauthCallbackOrigin, safeNextPath } from 
 async function callbackUrl(next: string | null): Promise<string> {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
-  const requestOrigin = host ? `${proto}://${host}` : undefined;
-  const origin = oauthCallbackOrigin(
-    process.env.NEXT_PUBLIC_SITE_URL,
+  const proto = h.get("x-forwarded-proto");
+  const requestOrigin = host && proto ? `${proto}://${host}` : undefined;
+  return oauthCallbackUrl({
+    vercelEnv: process.env.VERCEL_ENV,
+    vercelUrl: process.env.VERCEL_URL,
+    productionUrl: process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    configuredUrl: process.env.OAUTH_SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL,
+    previewUrl: process.env.OAUTH_PREVIEW_URL,
     requestOrigin,
-    process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL,
-  );
-  const target = safeNextPath(next, "");
-  return `${origin}/auth/callback${target ? `?next=${encodeURIComponent(target)}` : ""}`;
+  }, next);
 }
 
 export type GoogleSignInState = { error?: string };
@@ -44,10 +45,17 @@ export async function signInWithGoogle(
   const next = String(formData.get("next") ?? "") || null;
 
   const supabase = await createClient();
+  let redirectTo: string;
+  try {
+    redirectTo = await callbackUrl(next);
+  } catch {
+    console.error("[oauth] Could not resolve callback origin.");
+    return { error: OAUTH_ERRORS.configuration };
+  }
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: OAUTH_PROVIDER,
     options: {
-      redirectTo: await callbackUrl(next),
+      redirectTo,
       // Default scopes are enough: openid, email, profile (name and picture).
       // Always show Google's account chooser so a shared computer doesn't
       // silently reuse the previous person's Google session.
