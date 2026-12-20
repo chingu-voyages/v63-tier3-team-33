@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
+import { clearPendingVerification } from "@/lib/auth/pending-verification";
 import { authErrorMessage, normaliseEmail, validateEmail } from "@/lib/auth/rules";
 import { AVATAR_BUCKET, avatarBytesMatchType, validateAvatar, validateProfile } from "@/lib/auth/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -95,4 +97,19 @@ export async function changeEmail(_state: SettingsState, formData: FormData): Pr
   const { error } = await supabase.auth.updateUser({ email });
   if (error) return { error: authErrorMessage(error) };
   return { notice: "Check your email for confirmation instructions. Your current email stays in use until the change is confirmed." };
+}
+
+export async function disableAccount(_state: SettingsState, formData: FormData): Promise<SettingsState> {
+  await requireUser();
+  if (formData.get("confirmation") !== "DISABLE") return { error: "Type DISABLE to confirm." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("disable_own_account");
+  if (error || data !== true) {
+    console.error("Could not disable account:", error?.message ?? "Account was not active");
+    return { error: "Could not disable your account. Please try again." };
+  }
+  const { error: signOutError } = await supabase.auth.signOut({ scope: "global" });
+  if (signOutError) console.error("Could not revoke all sessions:", signOutError.message);
+  await clearPendingVerification();
+  redirect(signOutError ? "/sign-in?disabled=partial" : "/sign-in?disabled=1");
 }
