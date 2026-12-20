@@ -7,6 +7,8 @@ import { SiteFooter } from "./_components/site-shell";
 import { Icon, type IconName } from "./_components/ui/icon";
 import preview from "./app-preview.png";
 import audience from "./event-audience.jpg";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 const features: { icon: IconName; title: string; text: string; tone: string }[] = [
   { icon: "events", title: "Create & Manage Events", text: "Plan your events with ease", tone: "bg-brand-100 text-brand-700" },
@@ -18,7 +20,29 @@ const features: { icon: IconName; title: string; text: string; tone: string }[] 
 const reasons = ["AI-powered analytics & reports", "Event comparison tools", "Easy attendee management", "Promotional source tracking", "One-click check-in", "Simple, intuitive dashboard"];
 const primary = "inline-block rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-brand-700";
 
-export default function Home() {
+export default function Home({ searchParams }: PageProps<"/">) {
+  return (
+    <Suspense fallback={<LandingPage />}>
+      <OAuthRoot searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function OAuthRoot({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
+  const params = await searchParams;
+  if (params.code || params.error || params.error_code) {
+    const callbackParams = new URLSearchParams();
+    for (const key of ["code", "error", "error_code", "error_description", "next"] as const) {
+      const value = params[key];
+      if (typeof value === "string") callbackParams.set(key, value);
+    }
+    const query = callbackParams.toString();
+    redirect(`/auth/callback${query ? `?${query}` : ""}`);
+  }
+  return <LandingPage />;
+}
+
+function LandingPage() {
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line-strong px-4 py-4 sm:px-10">

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ServiceWorkerRegistration } from "./_components/service-worker-registration";
 import "./globals.css";
+import { oauthCallbackOrigin } from "@/lib/auth/oauth";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,8 +14,18 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+let siteUrl = "http://localhost:3000";
+try {
+  siteUrl = oauthCallbackOrigin({
+    vercelEnv: process.env.VERCEL_ENV,
+    vercelUrl: process.env.VERCEL_URL,
+    productionUrl: process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    configuredUrl: process.env.OAUTH_SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL,
+    previewUrl: process.env.OAUTH_PREVIEW_URL,
+  });
+} catch {
+  // Metadata can still render; Google sign-in fails closed in the server action.
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
