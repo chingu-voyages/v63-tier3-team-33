@@ -29,6 +29,17 @@ Roles live in `public.profiles.role`, protected by Row Level Security. Users
 can't change their own role; only admins can. A forged `admin` in sign-up data
 is turned into `guest` by the database trigger.
 
+## Profile and account settings
+
+Apply `supabase/migrations/20261219010000_update_own_profile.sql` before using
+the profile settings page. The function only changes the signed-in user's
+display name and HTTPS avatar URL; it cannot change roles.
+
+Email changes use Supabase Auth's email-change confirmation. Configure the
+site URL, redirect allow list and email-change template in Supabase; with
+double confirmation enabled, both the old and new addresses must confirm.
+Password changes use the existing email-code recovery flow.
+
 This ticket creates the roles and the helpers that enforce them:
 `public.is_admin()` / `public.has_role()` in SQL, and `requireUser(...roles)`
 in the app. The event and RSVP tables (and their "own event" / "own RSVP" RLS
