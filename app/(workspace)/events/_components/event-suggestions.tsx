@@ -2,11 +2,16 @@
 
 import { useRef, useState } from "react";
 import { controlClass } from "@/app/onboarding/_components/form-controls";
-import { createSuggestionCache, MAX_EVENT_BRIEF } from "@/lib/events/suggestions";
+import { createSuggestionCache, MAX_EVENT_BRIEF, SUGGESTION_FIELDS } from "@/lib/events/suggestions";
 import type { EventInput } from "@/lib/events/rules";
 import { suggestEvent } from "../suggestion-action";
 
-export function EventSuggestions({ initiallyOpen }: {
+const labels: Record<keyof EventInput, string> = {
+  name: "Event name", date: "Date", time: "Time", location: "Location",
+  description: "Description", attendance: "Expected attendance",
+};
+
+export function EventSuggestions({ onApply, initiallyOpen }: {
   onApply: (field: keyof EventInput, value: string) => void;
   initiallyOpen: boolean;
 }) {
@@ -63,7 +68,14 @@ export function EventSuggestions({ initiallyOpen }: {
       </button>
       {pending && <p role="status" className="text-sm text-primary-light">Generating suggestions, please wait...</p>}
       {message && <p role="alert" className="text-sm text-red-700">{message}</p>}
-      {suggestions && <p role="status">Suggestions are ready for {submittedBrief}.</p>}
+      {suggestions && <div className="space-y-3" aria-live="polite">
+        <p className="text-sm text-primary-light">Review each AI suggestion for accuracy before applying it. Suggestions are based on the last submitted brief{submittedBrief !== brief.trim() ? ", not your current edits" : ""}.</p>
+        {SUGGESTION_FIELDS.filter((field) => suggestions[field].trim()).map((field) => <div key={field} className="rounded-lg border border-line-strong bg-white p-3">
+          <p className="text-sm font-semibold text-primary">{labels[field]}</p>
+          <p className="mt-1 whitespace-pre-wrap break-words text-sm text-primary-light">{suggestions[field].trim()}</p>
+          <button type="button" onClick={() => onApply(field, suggestions[field].trim())} className="mt-2 text-sm font-semibold text-brand-700 underline">Use {labels[field].toLowerCase()}</button>
+        </div>)}
+      </div>}
     </div>
   </details>;
 }
