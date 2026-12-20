@@ -37,4 +37,26 @@ begin
   end;
 end $$;
 
+reset role;
+insert into auth.sessions (id, user_id, created_at)
+values ('c0000000-0000-0000-0000-000000000022', 'a0000000-0000-0000-0000-000000000021', clock_timestamp() + interval '1 second');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-000000000021","session_id":"c0000000-0000-0000-0000-000000000022"}', true);
+do $$
+begin
+  if not public.reactivate_own_account() then
+    raise exception 'Fresh session could not reactivate the account';
+  end if;
+  if not public.account_recently_authenticated() or (select count(*) from public.events) <> 1 then
+    raise exception 'Fresh session could not reactivate the account';
+  end if;
+end $$;
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-000000000021","session_id":"c0000000-0000-0000-0000-000000000021"}', true);
+do $$
+begin
+  if public.is_account_active() or exists (select 1 from public.events) then
+    raise exception 'An old session regained access after reactivation';
+  end if;
+end $$;
+
 rollback;
