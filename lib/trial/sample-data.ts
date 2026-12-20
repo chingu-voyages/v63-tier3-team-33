@@ -44,7 +44,20 @@ const SAMPLE_EVENTS: SampleEvent[] = [
         demographics: "25 to 34 year olds were the largest group (54 people, 41%), followed by 35 to 44 (34 people, 26%). Under 25s made up 17%.",
         revenue: "$3,200 from 160 tickets is $20 per ticket, or about $24 per person who attended.",
         engagement: "72% engagement (95 of 132) is strong for a mixed talk and networking format.",
-        recommendations: "Send a reminder the day before to bring no-shows below 18%. Release the 20 unsold places as a last-minute offer. Aim promotion at 25 to 44 year olds, who made up two thirds of attendees.",
+        recommendations: {
+          attendance: [
+            "Send a reminder the day before: 132 of 160 ticket holders came.",
+            "Release unsold places as a last-minute offer, since 160 tickets sold against a capacity of 180.",
+          ],
+          revenue: [
+            "Add an early-bird tier to build on the $3,200 from 160 tickets.",
+            "Offer a paid add-on for the demo sessions, which 95 attendees joined.",
+          ],
+          targeting: [
+            "Aim promotion at 25 to 34 year olds, the largest group with 54 attendees.",
+            "Partner with professional networks to reach more of the 34 attendees aged 35 to 44.",
+          ],
+        },
       },
     },
   },
@@ -69,7 +82,20 @@ const SAMPLE_EVENTS: SampleEvent[] = [
         demographics: "Most attendees were 18 to 34 (27 people, 66%). Only 4 were over 45.",
         revenue: "$870 from 58 tickets is $15 per ticket.",
         engagement: "88% engagement suggests the format works; the limit was turnout, not interest.",
-        recommendations: "Ask for a small refundable deposit to reduce the 29% no-show rate. Keep a waiting list to fill late cancellations. Promote through universities and coding groups, since 18 to 34 year olds made up two thirds of attendees.",
+        recommendations: {
+          attendance: [
+            "Ask for a small refundable deposit: only 41 of 58 ticket holders came.",
+            "Keep a waiting list to fill late cancellations, since 58 tickets were sold for 60 places.",
+          ],
+          revenue: [
+            "Add an optional supporter ticket to build on the $870 raised.",
+            "Offer a paid follow-up session to the 36 attendees who completed the exercises.",
+          ],
+          targeting: [
+            "Promote through universities, since 14 attendees were 18 to 24.",
+            "Reach coding groups for 25 to 34 year olds, who made up 13 attendees.",
+          ],
+        },
       },
     },
   },
