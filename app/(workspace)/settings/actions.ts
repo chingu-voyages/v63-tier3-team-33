@@ -61,10 +61,25 @@ export async function saveProfile(_state: SettingsState, formData: FormData): Pr
   });
   if (error || !saved) {
     console.error("Could not update profile:", error?.message ?? "Profile changed concurrently");
+    if (newPath) {
+      const { error: cleanupError } = await supabase.storage.from(AVATAR_BUCKET).remove([newPath]);
+      if (cleanupError) {
+        console.error("Could not remove unused avatar:", cleanupError.message);
+        return { error: "Your profile was not saved and the uploaded image could not be removed. Please contact support." };
+      }
+    }
     return { error: "Could not save your profile. It may have changed elsewhere; refresh and try again." };
   }
+  let notice = "Profile saved.";
+  if (current.avatar_path && current.avatar_path !== nextPath) {
+    const { error: cleanupError } = await supabase.storage.from(AVATAR_BUCKET).remove([current.avatar_path]);
+    if (cleanupError) {
+      console.error("Could not remove previous avatar:", cleanupError.message);
+      notice = "Profile saved, but the previous uploaded avatar could not be removed. Please contact support.";
+    }
+  }
   revalidatePath("/", "layout");
-  return { notice: "Profile saved.", avatarUrl: nextUrl };
+  return { notice, avatarUrl: nextUrl };
 }
 
 export async function changeEmail(_state: SettingsState, formData: FormData): Promise<SettingsState> {
