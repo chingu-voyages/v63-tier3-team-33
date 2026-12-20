@@ -7,6 +7,7 @@ import { controlClass, Label } from "@/app/onboarding/_components/form-controls"
 import { EMPTY_EVENT, type EventInput } from "@/lib/events/rules";
 import { shouldConfirmHistoryNavigation } from "@/lib/events/navigation";
 import { submitEvent } from "../actions";
+import { EventSuggestions } from "./event-suggestions";
 
 const fields = [
   { name: "name", label: "Event name", type: "text", placeholder: "e.g. Community Summit", required: true, maxLength: 150 },
@@ -16,7 +17,7 @@ const fields = [
   { name: "attendance", label: "Expected attendance", type: "number", placeholder: "e.g. 100", required: false },
 ] as const;
 
-export function EventForm({ initial = EMPTY_EVENT, id, cancelHref = "/dashboard" }: { initial?: EventInput; id?: string; cancelHref?: string }) {
+export function EventForm({ initial = EMPTY_EVENT, id, cancelHref = "/dashboard", suggest = false }: { initial?: EventInput; id?: string; cancelHref?: string; suggest?: boolean }) {
   const [values, setValues] = useState(initial);
   const [state, action, pending] = useActionState(submitEvent.bind(null, id ?? null), {});
   const formRef = useRef<HTMLFormElement>(null);
@@ -70,6 +71,7 @@ export function EventForm({ initial = EMPTY_EVENT, id, cancelHref = "/dashboard"
   return (
     <form ref={formRef} action={action} noValidate className="space-y-5 rounded-2xl border border-line-strong bg-white p-5 shadow-sm sm:p-8">
       <FormAlert>{state.message}</FormAlert>
+      {!id && <EventSuggestions initiallyOpen={suggest} onApply={(field, value) => setValues((current) => ({ ...current, [field]: value }))} />}
       <div className="grid gap-5 sm:grid-cols-2">
         {fields.map((field) => {
           const error = state.errors?.[field.name];
