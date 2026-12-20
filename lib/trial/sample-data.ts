@@ -140,6 +140,7 @@ export function buildTrialSeed(ownerId: string, now: Date, newId: () => string =
       secondary_color: DEFAULT_BRANDING.secondaryColor,
       font: DEFAULT_BRANDING.font,
       branding_saved_at: now.toISOString(),
+      event_settings_completed_at: now.toISOString(),
     },
     events: events.map(({ id, date, sample }) => ({
       id, owner_id: ownerId, name: sample.name, event_date: date, event_time: START_TIME,
