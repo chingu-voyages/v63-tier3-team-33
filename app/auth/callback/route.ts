@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { OAUTH_ERRORS, oauthErrorKey, postOAuthPath, safeNextPath } from "@/lib/auth/oauth";
 import { isRole } from "@/lib/auth/rules";
 import { homePathWithProgress } from "@/lib/onboarding/progress";
+import { reactivateAccount } from "@/lib/auth/reactivation";
 
 /**
  * Where Google (via Supabase) sends the user back after sign-in.
@@ -35,6 +36,10 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error || !data.user) return failure(origin, "invalidSession");
+  if (!(await reactivateAccount(supabase))) {
+    await supabase.auth.signOut({ scope: "local" });
+    return failure(origin, "accountBlocked");
+  }
 
   // 4. Where to? Read the role from `profiles`, never from the token (users
   //    can edit their own metadata, so it can't be trusted for access).

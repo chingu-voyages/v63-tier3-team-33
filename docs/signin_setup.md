@@ -189,9 +189,9 @@ unauthenticated cleanup endpoint. This job is not required for access expiration
 **Secret key.** Creating, signing in and deleting accounts needs the Supabase
 **secret key** (`sb_secret_…`, Project Settings > API Keys). Put it in `.env`
 as `SUPABASE_SECRET_KEY` and in the deployment's environment variables. It's
-only read in `lib/supabase/admin.ts`, used by trial management and the
-server-only password-recovery authorization helper (a unit test checks this),
-and it must never have a `NEXT_PUBLIC_` prefix. Trial sample data is inserted
+read in `lib/supabase/admin.ts` for trial management and password-recovery
+authorization, and in the server-only account deletion action. It must never
+have a `NEXT_PUBLIC_` prefix. Trial sample data is inserted
 through the trial user's own session and Row Level Security applies to it like
 any other organizer. The recovery helper uses narrowly granted database
 functions, not direct table grants. Without the key, Try the demo shows "The guest trial isn't

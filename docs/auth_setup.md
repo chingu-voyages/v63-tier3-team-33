@@ -29,6 +29,32 @@ Roles live in `public.profiles.role`, protected by Row Level Security. Users
 can't change their own role; only admins can. A forged `admin` in sign-up data
 is turned into `guest` by the database trigger.
 
+## Profile and account settings
+
+Apply the profile settings and avatar migrations before using the profile
+settings page. Users may enter an HTTPS avatar URL or upload a PNG or JPEG up
+to 2MB. Uploaded avatars are public and stored in the `profile-avatars`
+bucket. Storage must provide HTTPS URLs. The profile functions only change the
+signed-in user's display name and avatar; they cannot change roles.
+
+Email changes use Supabase Auth's email-change confirmation. Configure the
+site URL, redirect allow list and email-change template in Supabase; with
+double confirmation enabled, both the old and new addresses must confirm.
+Password changes use the existing email-code recovery flow.
+
+Apply the account lifecycle migration before deploying the updated sign-in
+flow. Disabling an account blocks its workspace data and signs out all
+sessions; a new password or Google sign-in reactivates it. Older sessions
+remain blocked after reactivation. Public avatar and logo URLs remain public.
+New tables and storage policies must also enforce `public.is_account_active()`.
+
+Deletion requires a sign-in within the last 10 minutes and the server-only
+`SUPABASE_SECRET_KEY`, configured in the hosting environment with Supabase Auth
+admin access. Never expose it with a `NEXT_PUBLIC_` prefix. The app removes the
+user's avatar and organisation-logo files before deleting the Auth user; the
+profile, organisation, events and dependent records are deleted by database
+cascades. Cleanup or deletion can fail after some files have been removed.
+
 This ticket creates the roles and the helpers that enforce them:
 `public.is_admin()` / `public.has_role()` in SQL, and `requireUser(...roles)`
 in the app. The event and RSVP tables (and their "own event" / "own RSVP" RLS
