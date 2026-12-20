@@ -92,7 +92,7 @@ describe("trial rules", () => {
 });
 
 describe("admin client", () => {
-  it("is only used by trial management, recovery authorization, and account administration", () => {
+  it("is only used by trial management, scheduled cleanup, recovery authorization, and account administration", () => {
     const root = new URL("../../", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
     const importsAdmin = /(?:from|require\(|import\()\s*["'][^"']*supabase\/admin["']/;
     const users: string[] = [];
@@ -108,6 +108,7 @@ describe("admin client", () => {
     assert.deepEqual(users.sort(), [
       "app/(workspace)/admin/accounts/actions.ts",
       "app/(workspace)/admin/accounts/page.tsx",
+      "app/api/trials/cleanup/route.ts",
       "lib/auth/recovery.ts",
       "lib/trial/accounts.ts",
     ]);

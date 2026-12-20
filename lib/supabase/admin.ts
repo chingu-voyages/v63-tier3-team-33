@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
 // The secret key bypasses RLS; usage is limited to trial management,
-// recovery authorization, and server-only account administration.
+// recovery authorization, scheduled trial cleanup, and server-only account administration.
 // Never use a NEXT_PUBLIC_ prefix.
 export function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
