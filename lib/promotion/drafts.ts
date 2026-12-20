@@ -5,7 +5,7 @@ type EventFacts = { name: string; event_date: string; event_time: string; locati
 type BriefField = "audience" | "purpose" | "tone" | "callToAction" | "registrationLink";
 type Brief = Record<BriefField, string> & { consent: boolean };
 export type PromotionErrors = Partial<Record<BriefField | "consent" | "event", string>>;
-export type PromotionDraft = { subject: string; email: string; social: string; warnings: string[] };
+export type PromotionDraft = { subject: string; email: string; social: string; facts: string; warnings: string[] };
 type CreativeCopy = { subject: string; email: string; social: string };
 
 const fields = ["subject", "email", "social"] as const;
@@ -65,21 +65,22 @@ function validateBrief(brief: Brief, event: EventFacts): PromotionErrors {
   return errors;
 }
 
-function isCreativeCopy(value: unknown): value is CreativeCopy {
+function isCreativeCopy(value: unknown, source?: CreativeCopy): value is CreativeCopy {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
-  return fields.every((field) => typeof record[field] === "string" && !!record[field].trim());
+  return fields.every((field) => typeof record[field] === "string" &&
+    (!!record[field].trim() || source?.[field] === ""));
 }
 
-function formatDraft(copy: CreativeCopy, callToAction: string, facts: string): PromotionDraft {
-  const withFacts = (text: string) => {
-    if (!text.trim()) return "";
+function formatDraft(copy: CreativeCopy, callToAction: string, facts: string, kept?: { email: string; social: string }): PromotionDraft {
+  const withFacts = (text: string, lines = facts) => {
+    if (!text.trim()) return kept ? lines : "";
     const body = text.trim();
     const action = body.toLowerCase().includes(callToAction.toLowerCase()) ? "" : `\n\n${callToAction}`;
-    return `${body}${action}\n\n${facts}`;
+    return `${body}${action}\n\n${lines}`.trim();
   };
-  const email = withFacts(copy.email);
-  const social = withFacts(copy.social);
+  const email = withFacts(copy.email, kept?.email);
+  const social = withFacts(copy.social, kept?.social);
   const warnings = ["AI-generated copy may contain incorrect or invented details. Review it against your records before sharing."];
   if ([copy.subject, copy.email, copy.social].some((text) => {
     const index = text.toLowerCase().indexOf(callToAction.toLowerCase());
@@ -90,7 +91,7 @@ function formatDraft(copy: CreativeCopy, callToAction: string, facts: string): P
   }
   if (Array.from(social).length > 280) warnings.push("The complete social caption exceeds 280 characters; limits vary by platform.");
   if (copy.subject.length > 160 || /[\r\n]/.test(copy.subject)) warnings.push("Review the email subject length and formatting.");
-  return { subject: copy.subject.trim(), email, social, warnings };
+  return { subject: copy.subject.trim(), email, social, facts, warnings };
 }
 
 export async function createPromotion(
@@ -135,4 +136,29 @@ export async function createPromotion(
   }
   return { ok: false, reason: "partial", draft: formatDraft(partial, brief.callToAction, facts),
     rawText: result.generatedText, confirmedFacts: facts, requestedAction: brief.callToAction };
+}
+
+export async function revisePromotion(
+  draft: PromotionDraft,
+  instruction: string,
+  apiKey: string | undefined,
+  request: typeof fetch = fetch,
+): Promise<{ ok: true; draft: PromotionDraft } | { ok: false; reason: GeminiFailure | "invalid" }> {
+  if (!instruction.trim() || instruction.length > 300 || fields.some((field) => draft[field].length > 5000) ||
+      !fields.some((field) => draft[field].trim())) return { ok: false, reason: "invalid" };
+  // Unedited confirmed lines skip the AI and are put back word for word.
+  const facts = draft.facts.split("\n");
+  const lines = (text: string, confirmed: boolean) =>
+    text.split("\n").filter((line) => facts.includes(line) === confirmed).join("\n").trim();
+  const source = { subject: draft.subject.trim(), email: lines(draft.email, false), social: lines(draft.social, false) };
+  const result = await generateStructuredContent([
+    "Revise this email subject, email body and social media caption in plain text, following the instruction.",
+    "Keep the call to action and any names, dates, times, locations, links and numbers exactly as written. Do not invent details or placeholders.",
+    "Return an empty string for any section that is empty. Do not use Markdown.",
+    JSON.stringify({ instruction: instruction.trim(), ...source }),
+  ].join("\n"), fields, (value): value is CreativeCopy => isCreativeCopy(value, source), apiKey, request);
+  if (!result.ok) return { ok: false, reason: result.reason };
+  const copy = { ...result.value };
+  for (const field of fields) if (!source[field]) copy[field] = "";
+  return { ok: true, draft: formatDraft(copy, "", draft.facts, { email: lines(draft.email, true), social: lines(draft.social, true) }) };
 }

@@ -112,7 +112,13 @@ rather than discarded. These checks cannot identify every invented claim; always
 review the copy. A warning appears if the complete social caption exceeds 280
 characters; platform-specific limits may differ.
 
-The brief is sent to Google Gemini using `NEXT_GEMINI_API_KEY`. The saved event
+Organizers can edit the subject, email body and social caption, copy each one,
+or ask for a revision such as "make it shorter". A revision sends the current
+copy and the request to Gemini. Confirmed event detail lines that have not been
+edited are held back and restored word for word; edited lines are sent as part
+of the copy. A failed request leaves the current edits in place.
+
+When generating drafts, the brief is sent to Google Gemini using `NEXT_GEMINI_API_KEY`. The saved event
 details and registration link are not sent, unless included in the brief.
 Organizers must have permission to share the brief and should not submit
 sensitive, personal or confidential information. The Google data-use and
