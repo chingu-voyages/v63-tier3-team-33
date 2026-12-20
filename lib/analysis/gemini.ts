@@ -1,5 +1,5 @@
 import type { AnalysisMetrics } from "./rules.ts";
-import { calculatePerformance, REMOVED_TEXT, removeUnsupportedNumbers } from "./performance.ts";
+import { AGE_LABELS, calculatePerformance, removeUnsupportedNumbers } from "./performance.ts";
 import { generateStructuredContent, type GeminiFailure } from "./gemini-client.ts";
 
 export const RECOMMENDATION_GROUPS = ["attendance", "revenue", "targeting"] as const;
@@ -23,10 +23,11 @@ export type SavedReport = ReportText & { recommendations: Recommendations | stri
 type GeminiResult = { ok: true; report: AnalysisReport } | { ok: false; reason: GeminiFailure };
 
 const textFields = ["summary", "strengths", "improvements", "attendance", "demographics", "revenue", "engagement"] as const;
+const MIN_ACTIONS = 2;
 const MAX_ACTIONS = 4;
 const MAX_ACTION_LENGTH = 500;
 
-const actionList = { type: "array", items: { type: "string" }, minItems: 1, maxItems: MAX_ACTIONS };
+const actionList = { type: "array", items: { type: "string" }, minItems: MIN_ACTIONS, maxItems: MAX_ACTIONS };
 const responseFields = {
   ...Object.fromEntries(textFields.map((field) => [field, { type: "string" }])),
   recommendations: {
@@ -47,7 +48,7 @@ function hasReportText(value: unknown): value is ReportText {
   });
 }
 
-// Gemini must return at least one action per group. A saved group can be empty
+// Gemini must return at least two actions per group. A saved group can be empty
 // when the organizer didn't enter the data it needs.
 function isRecommendations(value: unknown, minActions: number): value is Recommendations {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -59,7 +60,7 @@ function isRecommendations(value: unknown, minActions: number): value is Recomme
 }
 
 export function isAnalysisReport(value: unknown): value is AnalysisReport {
-  return hasReportText(value) && isRecommendations(ownValue(value, "recommendations"), 1);
+  return hasReportText(value) && isRecommendations(ownValue(value, "recommendations"), MIN_ACTIONS);
 }
 
 export function isSavedReport(value: unknown): value is SavedReport {
@@ -69,10 +70,18 @@ export function isSavedReport(value: unknown): value is SavedReport {
     isRecommendations(recommendations, 0);
 }
 
-function checkActions(actions: string[], metrics: AnalysisMetrics): string[] {
-  const kept = actions.map((action) => removeUnsupportedNumbers(action, metrics)).filter((action) => action !== REMOVED_TEXT);
-  return kept.length ? kept : [REMOVED_TEXT];
+// An action counts as grounded when it quotes at least one submitted figure.
+// Commas and currency symbols are ignored, so "£1,234.50" matches 1234.5.
+function citesFigure(action: string, figures: number[]): boolean {
+  const numbers = action.replace(AGE_LABELS, " ").match(/\d[\d,]*(?:\.\d+)?/g) ?? [];
+  return numbers.some((text) => {
+    const value = Number(text.replaceAll(",", ""));
+    return figures.some((figure) => Math.abs(figure - value) < 0.005);
+  });
 }
+
+const groundedActions = (actions: string[], figures: number[], metrics: AnalysisMetrics) =>
+  actions.map((action) => removeUnsupportedNumbers(action, metrics)).filter((action) => citesFigure(action, figures));
 
 export async function generateAnalysis(
   metrics: AnalysisMetrics,
@@ -84,7 +93,7 @@ export async function generateAnalysis(
     "Analyze the submitted aggregate event data and return a concise report in plain text without Markdown.",
     "Provide an overall summary, strengths, areas for improvement, attendance, demographics and revenue assessments, and audience engagement insights.",
     "Then give recommendations as three lists of two to four practical actions the organizer can take at their next similar event: attendance (ways to increase attendance and reduce no-shows), revenue (opportunities to improve revenue generation) and targeting (opportunities for better audience targeting, using the age breakdown).",
-    "Base each action on a specific supplied figure and mention it. Keep each action to one or two sentences and do not repeat an action across lists.",
+    "Base each action on a specific supplied figure and quote that figure exactly as it appears in the data. Keep each action to one or two sentences and do not repeat an action across lists.",
     "Engaged attendees are distinct attendees who participated in at least one event activity; this is not a satisfaction measure.",
     "Use only the supplied data. Clearly state when evidence is insufficient; do not invent facts, benchmarks, causes, or financial profit.",
     "Age-group counts may be incomplete; do not assume omitted age groups are zero or describe them as the entire audience.",
@@ -95,22 +104,33 @@ export async function generateAnalysis(
     JSON.stringify(metrics),
   ].join("\n"), responseFields, isAnalysisReport, apiKey, request);
   if (!result.ok) return result;
-  const { recommendations } = result.value;
-  const { summary, strengths, improvements, attendance, demographics, revenue, engagement } = Object.fromEntries(
-    textFields.map((field) => [field, removeUnsupportedNumbers(result.value[field], metrics)])) as ReportText;
+  const { summary, strengths, improvements, attendance, demographics, revenue, engagement, recommendations } = result.value;
+  const figures = Object.values(metrics).filter((value) => typeof value === "number");
+  // Generic advice that quotes none of the organizer's figures is dropped.
+  // A group needs at least two grounded actions, otherwise the organizer tries again.
+  const hasData: Record<RecommendationGroup, boolean> = {
+    attendance: metrics.attendance !== undefined,
+    revenue: metrics.revenue !== undefined,
+    targeting: hasAges,
+  };
+  const grounded: Recommendations = { attendance: [], revenue: [], targeting: [] };
+  for (const group of RECOMMENDATION_GROUPS) {
+    if (hasData[group]) grounded[group] = groundedActions(recommendations[group], figures, metrics);
+  }
+  if (RECOMMENDATION_GROUPS.some((group) => hasData[group] && grounded[group].length < MIN_ACTIONS)) {
+    console.error("[gemini] Too few recommendations quoted the submitted figures.");
+    return { ok: false, reason: "empty" };
+  }
+  const clean = (text: string) => removeUnsupportedNumbers(text, metrics);
   return {
     ok: true,
     report: {
-      summary, strengths, improvements,
-      attendance: metrics.attendance === undefined ? "Actual attendance was not provided." : attendance,
-      demographics: hasAges ? demographics : "Demographic data was not provided.",
-      revenue: metrics.revenue === undefined ? "Revenue data was not provided." : revenue,
-      engagement: metrics.engagedAttendees === undefined ? "Engagement data was not provided." : engagement,
-      recommendations: {
-        attendance: metrics.attendance === undefined ? [] : checkActions(recommendations.attendance, metrics),
-        revenue: metrics.revenue === undefined ? [] : checkActions(recommendations.revenue, metrics),
-        targeting: hasAges ? checkActions(recommendations.targeting, metrics) : [],
-      },
+      summary: clean(summary), strengths: clean(strengths), improvements: clean(improvements),
+      attendance: metrics.attendance === undefined ? "Actual attendance was not provided." : clean(attendance),
+      demographics: hasAges ? clean(demographics) : "Demographic data was not provided.",
+      revenue: metrics.revenue === undefined ? "Revenue data was not provided." : clean(revenue),
+      engagement: metrics.engagedAttendees === undefined ? "Engagement data was not provided." : clean(engagement),
+      recommendations: grounded,
     },
   };
 }

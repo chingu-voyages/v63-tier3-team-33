@@ -9,7 +9,7 @@ async function loadAll<T>(loadPage: (from: number, to: number) => Page<T>): Prom
   const rows: T[] = [];
   while (true) {
     const { data, error } = await loadPage(rows.length, rows.length + 999);
-    if (error || !data) throw new Error(`Could not load attendees: ${error?.message}`);
+    if (error || !data) throw new Error(`Could not load attendees: ${error?.message ?? "no data returned"}`);
     rows.push(...data);
     if (data.length < 1000) return rows;
   }

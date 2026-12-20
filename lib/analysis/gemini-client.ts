@@ -1,7 +1,7 @@
 export type GeminiFailure = "configuration" | "rate-limit" | "unavailable" | "empty";
 
 // The newest model is often overloaded on the free tier: it either answers 503
-// or hangs. When it's busy (rate limited, a server error or no answer in time),
+// or hangs. When it's busy (rate limited, a 408 timeout reply, a server error or no answer in time),
 // the same request goes to the next model, which has its own free-tier limits.
 // The shorter first timeout keeps the worst case at 90 seconds.
 export const GEMINI_MODELS = [
@@ -9,7 +9,7 @@ export const GEMINI_MODELS = [
   { name: "gemini-3.5-flash", timeoutMs: 60000 },
 ] as const;
 
-const isBusy = (status: number) => status === 429 || status >= 500;
+const isBusy = (status: number) => status === 408 || status === 429 || status >= 500;
 
 // A list of field names means every field is a string. Pass a map of JSON schemas for other shapes.
 export type ResponseFields = readonly string[] | Readonly<Record<string, object>>;

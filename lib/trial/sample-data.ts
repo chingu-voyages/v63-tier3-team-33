@@ -45,9 +45,18 @@ const SAMPLE_EVENTS: SampleEvent[] = [
         revenue: "$3,200 from 160 tickets is $20 per ticket, or about $24 per person who attended.",
         engagement: "72% engagement (95 of 132) is strong for a mixed talk and networking format.",
         recommendations: {
-          attendance: ["Send a reminder the day before: 132 of 160 ticket holders came.", "Ask ticket holders who didn't attend what got in the way."],
-          revenue: ["Release unsold places as a last-minute offer: 160 of 180 were sold.", "Test an early-bird price and compare it with this event's $3,200 revenue."],
-          targeting: ["Aim promotion at 25 to 34 year olds, the largest group with 54 attendees.", "Ask the 34 attendees aged 35 to 44 to invite a colleague."],
+          attendance: [
+            "Send a reminder the day before: 132 of 160 ticket holders came.",
+            "Release unsold places as a last-minute offer, since 160 tickets sold against a capacity of 180.",
+          ],
+          revenue: [
+            "Add an early-bird tier to build on the $3,200 from 160 tickets.",
+            "Offer a paid add-on for the demo sessions, which 95 attendees joined.",
+          ],
+          targeting: [
+            "Aim promotion at 25 to 34 year olds, the largest group with 54 attendees.",
+            "Partner with professional networks to reach more of the 34 attendees aged 35 to 44.",
+          ],
         },
       },
     },
@@ -74,9 +83,18 @@ const SAMPLE_EVENTS: SampleEvent[] = [
         revenue: "$870 from 58 tickets is $15 per ticket.",
         engagement: "88% engagement suggests the format works; the limit was turnout, not interest.",
         recommendations: {
-          attendance: ["Ask for a small refundable deposit: 41 of 58 ticket holders came.", "Keep a waiting list to fill late cancellations."],
-          revenue: ["Offer a paid follow-up session to the 36 attendees who took part in the exercises.", "Invite a local sponsor to build on the $870 in ticket revenue."],
-          targeting: ["Promote through universities, since 14 attendees were 18 to 24.", "Share the next date with coding groups to reach more 25 to 34 year olds."],
+          attendance: [
+            "Ask for a small refundable deposit: only 41 of 58 ticket holders came.",
+            "Keep a waiting list to fill late cancellations, since 58 tickets were sold for 60 places.",
+          ],
+          revenue: [
+            "Add an optional supporter ticket to build on the $870 raised.",
+            "Offer a paid follow-up session to the 36 attendees who completed the exercises.",
+          ],
+          targeting: [
+            "Promote through universities, since 14 attendees were 18 to 24.",
+            "Reach coding groups for 25 to 34 year olds, who made up 13 attendees.",
+          ],
         },
       },
     },

@@ -24,7 +24,7 @@ export function calculatePerformance(metrics: AnalysisMetrics) {
   };
 }
 
-const ageLabels = /\bunder[- ]18\b|\b(?:18|25|35|45)\s*(?:[-–—]|to)\s*(?:24|34|44|54)\b|\b55\s*(?:\+|(?:and|or) (?:over|older|above))/gi;
+export const AGE_LABELS = /\bunder[\s-]*18s?\b|\b(?:18|25|35|45)\s*(?:[-–—]|to)\s*(?:24|34|44|54)(?:s\b|\b)|\b55\s*(?:\+|(?:and|or) (?:over|older|above))/gi;
 
 export const REMOVED_TEXT = "The AI's text was removed because it used numbers your data doesn't support.";
 
@@ -33,7 +33,7 @@ export function removeUnsupportedNumbers(text: string, metrics: AnalysisMetrics)
   const calculated = Object.entries(calculatePerformance(metrics));
   const percents = calculated.filter(([key]) => /percent/i.test(key)).map(([, value]) => value);
   const amounts = [...Object.values(metrics), ...calculated.filter(([key]) => !/percent/i.test(key)).map(([, value]) => value)];
-  const supported = (sentence: string) => [...sentence.replace(ageLabels, "").matchAll(/(\d[\d,]*(?:\.\d+)?)(\s*(?:%|percent))?/gi)]
+  const supported = (sentence: string) => [...sentence.replace(AGE_LABELS, "").matchAll(/(\d[\d,]*(?:\.\d+)?)(\s*(?:%|percent))?/gi)]
     .every(([, digits, isPercent]) => (isPercent ? percents : amounts).some((value) => typeof value === "number" &&
       [0, 1, 2].some((places) => round(Math.abs(value), places) === Number(digits.replaceAll(",", "")))));
   return text.split(/(?<=[.!?])(?=\s)|(?<=\n)/).filter(supported).join("").trim() || REMOVED_TEXT;
