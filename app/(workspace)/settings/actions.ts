@@ -2,11 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { requireUser } from "@/lib/auth/session";
 import { clearPendingVerification } from "@/lib/auth/pending-verification";
 import { authErrorMessage, normaliseEmail, validateEmail } from "@/lib/auth/rules";
 import { AVATAR_BUCKET, avatarBytesMatchType, validateAvatar, validateProfile } from "@/lib/auth/profile";
 import { createClient } from "@/lib/supabase/server";
+import { getSupabaseEnv } from "@/lib/supabase/env";
 
 export type SettingsState = { error?: string; notice?: string; avatarUrl?: string };
 
@@ -112,4 +114,30 @@ export async function disableAccount(_state: SettingsState, formData: FormData):
   if (signOutError) console.error("Could not revoke all sessions:", signOutError.message);
   await clearPendingVerification();
   redirect(signOutError ? "/sign-in?disabled=partial" : "/sign-in?disabled=1");
+}
+
+
+export async function deleteAccount(_state: SettingsState, formData: FormData): Promise<SettingsState> {
+  const user = await requireUser();
+  if (formData.get("confirmation") !== "DELETE") return { error: "Type DELETE to confirm." };
+  const supabase = await createClient();
+  const { data: current, error: userError } = await supabase.auth.getUser();
+  if (userError || current.user?.id !== user.id) return { error: "Could not verify your account. Please sign in again." };
+  const { data: recent, error: recentError } = await supabase.rpc("account_recently_authenticated");
+  if (recentError) {
+    console.error("Could not check recent authentication:", recentError.message);
+    return { error: "Could not verify your session. Please try again." };
+  }
+  if (recent !== true) return { error: "Sign out and sign in again before deleting your account." };
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!secret) return { error: "Account deletion is not configured. Please contact support." };
+  const admin = createAdminClient(getSupabaseEnv().url, secret, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data: adminUser, error: adminError } = await admin.auth.admin.getUserById(user.id);
+  if (adminError || adminUser.user?.id !== user.id) {
+    console.error("Could not verify account deletion configuration:", adminError?.message ?? "User not found");
+    return { error: "Account deletion is unavailable. Please contact support." };
+  }
+  return { error: "Account deletion is not configured. Please contact support." };
 }
