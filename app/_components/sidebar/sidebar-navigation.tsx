@@ -10,12 +10,15 @@ const navigation = [
   { href: "/events/compare", label: "Event Comparison", icon: "chart" },
 ] as const;
 
-export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
+export function SidebarNavigation({ onNavigate, role }: { onNavigate?: () => void; role: "admin" | "manager" | "guest" }) {
   const pathname = usePathname();
+  const items = role === "admin"
+    ? [...navigation, { href: "/admin/accounts", label: "Account Management", icon: "users" } as const]
+    : navigation;
 
   return (
     <nav aria-label="Main navigation" className="mt-8 space-y-1">
-      {navigation.map((item) => {
+      {items.map((item) => {
         const active =
           item.href === "/events"
             ? pathname.startsWith(item.href) && pathname !== "/events/compare"
