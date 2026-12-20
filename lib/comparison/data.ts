@@ -2,6 +2,8 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { isCompleted, type ComparisonEvent, type ComparisonValues } from "./rules";
 import type { EventRecord } from "@/lib/events/data";
+import { listCheckIns } from "@/lib/attendees/data";
+import { turnoutByEvent, type Turnout } from "@/lib/events/stats";
 
 type Row = { event_id: unknown; ended_at: unknown; start_offset: unknown; registrations: unknown; attendance: unknown };
 
@@ -60,4 +62,10 @@ export async function saveComparison(eventId: string, values: ComparisonValues):
     registrations: values.registrations, attendance: values.attendance,
   }, { onConflict: "event_id" });
   if (error) throw new Error(`Could not save comparison data: ${error.message}`);
+}
+
+/** Turnout for each of the organizer's events, for the dashboard and Events page. */
+export async function loadTurnout(events: EventRecord[], now: Date): Promise<Record<string, Turnout>> {
+  const [checkIns, entered] = await Promise.all([listCheckIns(), listCompletedComparisons(events, now)]);
+  return turnoutByEvent(checkIns, entered);
 }

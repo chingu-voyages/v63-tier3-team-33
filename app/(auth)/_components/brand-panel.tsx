@@ -1,43 +1,40 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
+import stage from "./event-stage.jpg";
 import { CalendarIcon, ChartIcon, RocketIcon, UsersIcon } from "./icons";
-import { Logo } from "./logo";
 
 const FEATURES: { icon: ReactNode; title: string; body: string }[] = [
   {
     icon: <CalendarIcon className="size-5" />,
     title: "Create & Host Unforgettable Events",
-    body: "Comprehensive organizer suites for ticketing, floor maps, agendas, and VIP management.",
+    body: "Create events, set attendance targets, and keep every detail in one place.",
   },
   {
     icon: <UsersIcon className="size-5" />,
-    title: "Seamless Discovery & Instant Registration",
-    body: "Fast 1-click check-ins, Apple Wallet digital badges, and interactive live Q&A sessions.",
+    title: "Simple Attendee Management",
+    body: "Build your guest list, check people in with one click, and see which sources drive turnout.",
   },
   {
     icon: <ChartIcon className="size-5" />,
-    title: "AI-Powered Promotion & Real-Time Analytics",
-    body: "Smart attendee segmentation, automated outreach campaigns, and real-time attendance telemetry.",
+    title: "AI-Powered Promotion & Insights",
+    body: "Draft emails and social posts, then review attendance, revenue, and recommendations.",
   },
 ];
 
 /**
- * Left-hand marketing column on the sign-up page. Hidden below `lg`, so on
+ * Left-hand marketing column on the sign-up and sign-in pages. Hidden below `lg`, so on
  * phones the form comes first. A Server Component: zero client JS.
  */
-export function BrandPanel() {
+export function BrandPanel({ heading, intro }: { heading: ReactNode; intro: string }) {
   return (
     <section aria-label="About EventPlanner" className="hidden flex-col gap-8 px-4 py-2 lg:flex">
       <div className="space-y-4">
-        <Logo />
         <div className="space-y-3 pt-2">
-          <h1 className="text-5xl leading-none font-black tracking-tight text-slate-900">
-            Join <span className="text-brand-600">EventPlanner</span>
-            <br />
-            Today!
-          </h1>
+          <h2 className="text-5xl leading-none font-black tracking-tight text-slate-900">
+            {heading}
+          </h2>
           <p className="max-w-xl text-lg leading-7 text-slate-600">
-            Create your account to design memorable conferences, manage attendee registrations, streamline
-            ticketing, and unlock powerful AI-driven insights.
+            {intro}
           </p>
         </div>
       </div>
@@ -49,16 +46,16 @@ export function BrandPanel() {
               {feature.icon}
             </span>
             <div>
-              <h2 className="font-bold text-slate-900">{feature.title}</h2>
+              <h3 className="font-bold text-slate-900">{feature.title}</h3>
               <p className="text-sm text-slate-500">{feature.body}</p>
             </div>
           </li>
         ))}
       </ul>
 
-      {/* Showcase card. Swap the gradient for a real photo with next/image when
-          design delivers the asset. The overlay keeps the banner text readable. */}
-      <figure className="relative h-72 overflow-hidden rounded-3xl border border-white/60 bg-linear-to-br from-brand-300 via-brand-600 to-indigo-900 shadow-xl">
+      {/* The overlay keeps the banner text readable. */}
+      <figure className="relative h-72 overflow-hidden rounded-3xl border border-white/60 bg-indigo-950 shadow-xl">
+        <Image src={stage} alt="Speaker presenting on stage to a full audience" fill sizes="576px" loading="eager" className="object-cover" />
         <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-slate-950/70 via-slate-950/20 to-transparent" />
         <figcaption className="absolute bottom-4 left-4 flex items-center gap-3 rounded-2xl border border-white/20 bg-indigo-950/55 px-4 py-2.5 shadow-lg backdrop-blur-md">
           <span className="flex size-8 items-center justify-center rounded-xl bg-brand-500/80 text-white">

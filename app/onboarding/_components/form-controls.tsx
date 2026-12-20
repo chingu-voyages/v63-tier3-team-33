@@ -15,7 +15,7 @@ export function Label({ htmlFor, required, children }: { htmlFor: string; requir
           *
         </span>
       ) : (
-        <span className="font-normal text-slate-400"> (Optional)</span>
+        <span className="font-normal text-slate-600"> (Optional)</span>
       )}
     </label>
   );

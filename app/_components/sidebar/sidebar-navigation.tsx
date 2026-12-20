@@ -7,6 +7,7 @@ import { Icon } from "../ui/icon";
 const navigation = [
   { href: "/dashboard", label: "Dashboard", icon: "home" },
   { href: "/events", label: "Events", icon: "events" },
+  { href: "/events/compare", label: "Event Comparison", icon: "chart" },
 ] as const;
 
 export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
@@ -16,9 +17,9 @@ export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
     <nav aria-label="Main navigation" className="mt-8 space-y-1">
       {navigation.map((item) => {
         const active =
-          item.href === "/dashboard"
-            ? pathname === item.href
-            : pathname.startsWith(item.href);
+          item.href === "/events"
+            ? pathname.startsWith(item.href) && pathname !== "/events/compare"
+            : pathname === item.href;
 
         return (
           <Link

@@ -13,7 +13,7 @@ export function SourceTurnout({ attendees }: { attendees: Attendee[] }) {
         <div><h2 className="font-bold text-primary">Turnout by source</h2>
           <p className="text-xs text-slate-500">{sources.length ? "Bar length shows registrations; the dark part shows check-ins." : "Add attendees to see which sources bring people in."}</p></div>
       </div>
-      {sources.length > 0 && <div className="overflow-x-auto"><table className="w-full text-left text-xs text-slate-600 tabular-nums">
+      {sources.length > 0 && <div tabIndex={0} role="group" aria-label="Turnout table" className="overflow-x-auto"><table className="w-full text-left text-xs text-slate-600 tabular-nums">
         <thead className="border-y border-line bg-slate-50/60 text-[11px] tracking-wide text-slate-500 uppercase">
           <tr>{["Source", "Registrations", "Check-ins", "Check-in rate"].map((name) => <th key={name} scope="col" className="px-5 py-4 whitespace-nowrap">{name}</th>)}</tr>
         </thead>

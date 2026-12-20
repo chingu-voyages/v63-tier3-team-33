@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/session";
 import { listEvents } from "@/lib/events/data";
 import { VerifiedBanner } from "@/app/_components/verified-banner";
 import { OnboardingCompleteBanner } from "@/app/_components/onboarding-complete-banner";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
+import { loadTurnout } from "@/lib/comparison/data";
 import { CreateEventLink, EventList } from "../events/_components/event-list";
 import { listGuestTickets } from "@/lib/qr/data";
-import Link from "next/link";
+import { StatCards } from "../events/_components/stat-cards";
+import { PerformanceCard } from "./performance-card";
+import { DashboardSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 
 export const metadata: Metadata = { title: "Your events" };
 
 export default function DashboardPage(props: PageProps<"/dashboard">) {
   return (
     <>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<DashboardSkeleton />}>
         <Content searchParams={props.searchParams} />
       </Suspense>
     </>
@@ -25,6 +29,8 @@ async function Content({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
   const user = await requireUser();
   const events = user.role === "guest" ? null : await listEvents(user.id);
   const tickets = user.role === "guest" ? await listGuestTickets() : [];
+  const now = new Date();
+  const turnout = events ? await loadTurnout(events, now) : {};
   return (
     <>
       <WorkspaceHeader fullName={user.fullName} />
@@ -40,9 +46,20 @@ async function Content({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
               </div>
               <CreateEventLink />
             </section>
+            <StatCards eventCount={events.length} turnout={turnout} />
+            <div className="grid gap-4 lg:grid-cols-3">
+              <PerformanceCard events={events} turnout={turnout} />
+              <nav aria-labelledby="quick-actions" className="rounded-2xl bg-linear-to-br from-brand-700 to-indigo-900 p-5 text-white shadow-sm">
+                <h3 id="quick-actions" className="font-bold">Quick actions</h3>
+                <ul className="mt-4 space-y-2 text-sm font-semibold">
+                  {([["/events/new", "Create an event"], ["/events", "Find an event"], ["/events/compare", "Compare past events"]] as const).map(([href, label]) =>
+                    <li key={href}><Link href={href} className="flex justify-between rounded-xl bg-white/10 px-4 py-3 hover:bg-white/20">{label}<span aria-hidden="true">→</span></Link></li>)}
+                </ul>
+              </nav>
+            </div>
             <section aria-labelledby="your-events">
               <h3 id="your-events" className="mb-4 text-lg font-semibold text-primary">Your events</h3>
-              <EventList events={events} />
+              <EventList events={events} turnout={turnout} today={now.toISOString().slice(0, 10)} />
             </section>
           </>
         ) : (

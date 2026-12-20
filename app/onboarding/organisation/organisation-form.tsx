@@ -110,7 +110,7 @@ export function OrganisationForm({ saved }: { saved: OrganisationInput | null })
         />
         <div className="mt-1 flex justify-between gap-4">
           <FieldError id="org-about-error">{errors.about}</FieldError>
-          <p id="org-about-count" className="ml-auto text-xs text-slate-400">
+          <p id="org-about-count" className="ml-auto text-xs text-slate-600">
             {aboutLength}/{ABOUT_MAX_LENGTH}
           </p>
         </div>

@@ -76,7 +76,7 @@ export function LogoUpload({ logoUrl, onLogoUrlChange, error }: Props) {
           <span className="text-sm text-slate-700">
             Drag and drop your logo here or <span className="font-semibold text-brand-600 underline">click to browse</span>
           </span>
-          <span className="text-xs text-slate-400">PNG, JPG or SVG (Max 2MB)</span>
+          <span className="text-xs text-slate-600">PNG, JPG or SVG (Max 2MB)</span>
           <input
             ref={inputRef}
             id="brand-logo"

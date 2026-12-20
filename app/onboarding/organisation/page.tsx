@@ -4,27 +4,27 @@ import { requireUser } from "@/lib/auth/session";
 import { getOrganisation } from "@/lib/onboarding/data";
 import { VerifiedBanner } from "@/app/_components/verified-banner";
 import { BuildingIcon } from "@/app/(auth)/_components/icons";
-import { OnboardingSteps } from "../_components/onboarding-steps";
+import { OnboardingFrame } from "../_components/onboarding-frame";
 import { StepCard } from "../_components/step-card";
 import { OrganisationForm } from "./organisation-form";
+import { FieldsSkeleton } from "@/app/_components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Set up your organisation" };
 
 export default function OrganisationSetupPage(props: PageProps<"/onboarding/organisation">) {
   return (
-    <div className="mx-auto w-full max-w-3xl">
-      <OnboardingSteps current="organisation" />
+    <OnboardingFrame current="organisation">
 
       <StepCard
         icon={<BuildingIcon className="size-6" />}
         title="Step 1: Organisation Setup"
         subtitle="Tell us about your organisation to get started."
       >
-        <Suspense fallback={<p className="text-sm text-slate-500">Loading…</p>}>
+        <Suspense fallback={<FieldsSkeleton rows={4} />}>
           <Content searchParams={props.searchParams} />
         </Suspense>
       </StepCard>
-    </div>
+    </OnboardingFrame>
   );
 }
 

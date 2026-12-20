@@ -17,7 +17,7 @@ function SidebarContents({
 }) {
   return (
     <>
-      {showLogo && <SidebarLogo onClick={onNavigate} />}
+      {showLogo && <header><SidebarLogo onClick={onNavigate} /></header>}
 
       <SidebarNavigation onNavigate={onNavigate} />
 
@@ -39,8 +39,8 @@ export function Sidebar({ signOutControl }: { signOutControl: ReactNode }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 w-full shrink-0 items-center justify-between bg-transparent px-4 md:hidden">
-        <SidebarLogo iconOnly />
+      <header className="sticky top-0 z-30 flex h-16 w-full shrink-0 items-center justify-between bg-sidebar px-4 md:hidden">
+        <SidebarLogo />
         <button
           ref={menuButtonRef}
           type="button"
@@ -48,7 +48,7 @@ export function Sidebar({ signOutControl }: { signOutControl: ReactNode }) {
           aria-expanded={mobileOpen}
           aria-controls="mobile-sidebar"
           onClick={() => (mobileOpen ? closeMobileMenu() : setMobileOpen(true))}
-          className="grid place-items-center rounded-xl bg-transparent p-0 text-slate-700 hover:bg-transparent focus-visible:outline-2 focus-visible:outline-brand-600"
+          className="grid size-10 place-items-center rounded-xl text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
         >
           <Icon name="menu" />
         </button>

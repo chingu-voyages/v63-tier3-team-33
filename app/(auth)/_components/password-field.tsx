@@ -63,7 +63,7 @@ export function PasswordField({ name, label, placeholder, autoComplete, error, s
             ))}
           </div>
           <div className="flex justify-between text-[11px]">
-            <span className="text-slate-400">Use 8+ characters with a mix of letters, numbers & symbols</span>
+            <span className="text-slate-600">Use 8+ characters with a mix of letters, numbers & symbols</span>
             {/* aria-live so screen readers hear the strength change as they type. */}
             <span aria-live="polite" className={`font-semibold ${LABEL_COLOURS[strength.score]}`}>
               {strength.label}

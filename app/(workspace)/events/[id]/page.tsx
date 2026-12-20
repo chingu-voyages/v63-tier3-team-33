@@ -12,13 +12,14 @@ import { ComparisonForm } from "./comparison-form";
 import { listAttendees } from "@/lib/attendees/data";
 import { AttendeeList } from "./attendee-list";
 import { SourceTurnout } from "./source-turnout";
+import { EventDetailsSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 
 export const metadata = { title: "Event details" };
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> };
 
 export default function EventDetailsPage(props: Props) {
-  return <Suspense fallback={<p className="p-6">Loading...</p>}><Content {...props} /></Suspense>;
+  return <Suspense fallback={<EventDetailsSkeleton />}><Content {...props} /></Suspense>;
 }
 
 async function Content({ params, searchParams }: Props) {
