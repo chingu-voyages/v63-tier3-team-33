@@ -13,9 +13,20 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: { default: "EventPlanner", template: "%s · EventPlanner" },
   description: "Plan events and invite guests with EventPlanner.",
+  openGraph: {
+    type: "website",
+    siteName: "EventPlanner",
+    title: "EventPlanner | Plan smarter. Host better.",
+    description: "Create events, manage attendees, and measure results with EventPlanner.",
+  },
+  twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: "EventPlanner", statusBarStyle: "default" },
   icons: { apple: "/pwa/apple-touch-icon.png" },
 };

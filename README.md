@@ -49,7 +49,8 @@ You need Git, Node.js 26 or newer, and access to the team's Supabase project.
    npm ci
    ```
 2. Copy `.env.example` to `.env.local` and fill in the values it describes.
-   Never commit real credentials.
+   Set `NEXT_PUBLIC_SITE_URL` to the public site URL for social previews on
+   non-Vercel deployments. Never commit real credentials.
 3. Apply the migrations in `supabase/migrations` to your Supabase project, in
    order (for example with `supabase db push`).
 4. Start the app with `npm run dev` and open <http://localhost:3000>.
