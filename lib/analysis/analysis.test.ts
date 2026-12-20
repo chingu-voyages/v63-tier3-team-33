@@ -150,10 +150,20 @@ describe("Gemini analysis", () => {
     });
   });
 
+  it("sends calculated figures and removes unsupported numbers from the report", async () => {
+    const metrics = validateAnalysis(readAnalysisForm(form()), event, now).metrics;
+    const result = await generateAnalysis(metrics, "synthetic", async (_url, options) => {
+      assert.match(JSON.parse(String(options?.body)).contents[0].parts[0].text, /"attendanceRatePercent":88.9/);
+      return response(JSON.stringify({ ...report, revenue: "Each attendee brought in $15.43. Profit was 30%." }));
+    });
+    assert.ok(result.ok);
+    assert.equal(result.report.revenue, "Each attendee brought in $15.43.");
+  });
+
   it("trims recommended actions", async () => {
-    const padded = { ...report, recommendations: { ...recommendations, revenue: ["  Add a sponsor slot to the 10 USD.  ", " Raise 10 to 15. "] } };
+    const padded = { ...report, recommendations: { ...recommendations, revenue: ["  Add a sponsor slot to the 10 USD.  ", " Build on 10 with partners. "] } };
     const result = await generateAnalysis({ revenue: 10, currency: "USD" }, "synthetic", replying(padded));
-    assert.deepEqual(result.ok && result.report.recommendations.revenue, ["Add a sponsor slot to the 10 USD.", "Raise 10 to 15."]);
+    assert.deepEqual(result.ok && result.report.recommendations.revenue, ["Add a sponsor slot to the 10 USD.", "Build on 10 with partners."]);
   });
 
   describe("recommendations that don't quote a submitted figure", () => {
@@ -163,7 +173,9 @@ describe("Gemini analysis", () => {
       engagedAttendees: 50, age18to24: 24, age25to34: 20, expectedAttendance: 100,
     };
     const withGroups = (groups: Partial<typeof recommendations>) =>
-      replying({ ...report, recommendations: { ...recommendations, ...groups } });
+      replying({ ...report, recommendations: { ...recommendations, attendance: [
+        "Send a reminder to the 1,500 ticket buyers.", "Aim for the 100 expected guests.",
+      ], ...groups } });
     const generate = (groups: Partial<typeof recommendations>) => generateAnalysis(metrics, "synthetic", withGroups(groups));
 
     it("drops generic actions and keeps the ones that quote a figure", async () => {
@@ -190,6 +202,17 @@ describe("Gemini analysis", () => {
 
     it("fails when fewer than two actions in a group quote a figure", async () => {
       assert.deepEqual(await generate({ revenue: ["Build on £1,234.50 with sponsors.", "Try a merch stand."] }), { ok: false, reason: "empty" });
+    });
+
+    it("removes unsupported figures before deciding whether actions are grounded", async () => {
+      const result = await generate({ attendance: [
+        "80 people attended. Aim for 500 next time.",
+        "Follow up with the 80 attendees.",
+      ] });
+      assert.deepEqual(result.ok && result.report.recommendations.attendance,
+        ["80 people attended.", "Follow up with the 80 attendees."]);
+      assert.deepEqual(await generate({ attendance: ["80 attended and 500 did not.", "Follow up with 80 attendees."] }),
+        { ok: false, reason: "empty" });
     });
 
     it("ignores groups whose data wasn't submitted", async () => {

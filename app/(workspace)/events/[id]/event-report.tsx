@@ -1,3 +1,5 @@
+import { BarChart } from "./bar-chart";
+import { PerformanceMetrics } from "./performance-metrics";
 import { FormAlert } from "@/app/(auth)/_components/form";
 import type { SavedAnalysis } from "@/lib/analysis/data";
 import { RECOMMENDATION_GROUPS, type RecommendationGroup, type Recommendations } from "@/lib/analysis/gemini";
@@ -34,11 +36,6 @@ export function EventReport({ event, analysis, isNew = false }: {
   event: EventOverview; analysis: SavedAnalysis; isNew?: boolean;
 }) {
   const { metrics, report } = analysis;
-  const count = (value: number | undefined) => value === undefined ? "Not provided" : value.toLocaleString("en-US");
-  const revenue = metrics.revenue !== undefined && metrics.currency
-    ? new Intl.NumberFormat("en-US", { style: "currency", currency: metrics.currency, maximumFractionDigits: 2 }).format(metrics.revenue)
-    : "Not provided";
-  const submittedAges = ageGroups.filter(({ field }) => metrics[field] !== undefined);
   const insights = [
     ["Overall performance", report.summary],
     ["Strengths", report.strengths],
@@ -62,33 +59,17 @@ export function EventReport({ event, analysis, isNew = false }: {
         <p className="mt-1 break-words text-sm text-primary-light">{event.name} · {event.event_date} at {event.event_time.slice(0, 5)} · {event.location}</p>
       </section>
       <section aria-labelledby="report-metrics">
-        <h3 id="report-metrics" className="font-semibold text-primary">Submitted numbers</h3>
-        <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            ["Actual attendance", count(metrics.attendance)],
-            ["Expected attendance", count(metrics.expectedAttendance)],
-            ["Capacity", count(metrics.capacity)],
-            ["Tickets sold", count(metrics.ticketsSold)],
-            ["Revenue", revenue],
-            ["Attendees participating in activities", count(metrics.engagedAttendees)],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-xl bg-slate-50 p-3">
-              <dt className="text-xs font-medium text-primary-light">{label}</dt>
-              <dd className="mt-1 text-lg font-semibold text-primary">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <h4 className="mt-4 text-sm font-semibold text-primary">Attendance by age</h4>
-        {submittedAges.length ? (
-          <dl className="mt-2 grid gap-2 sm:grid-cols-3">
-            {submittedAges.map(({ field, label }) => (
-              <div key={field} className="rounded-lg bg-slate-50 p-3">
-                <dt className="text-xs text-primary-light">{label}</dt>
-                <dd className="font-semibold text-primary">{count(metrics[field])}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : <p className="mt-1 text-sm text-primary-light">No demographic data provided.</p>}
+        <h3 id="report-metrics" className="font-semibold text-primary">Performance numbers</h3>
+        <p className="mt-1 text-sm text-primary-light">Calculated from the numbers you submitted, not by AI. N/A means a needed number is missing or zero.</p>
+        <PerformanceMetrics metrics={metrics} />
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <BarChart title="From capacity to turnout" bars={[
+            { label: "Capacity", value: metrics.capacity }, { label: "Expected attendance", value: metrics.expectedAttendance },
+            { label: "Tickets sold", value: metrics.ticketsSold }, { label: "Actual attendance", value: metrics.attendance },
+            { label: "Took part in activities", value: metrics.engagedAttendees },
+          ]} />
+          <BarChart title="Attendance by age" bars={ageGroups.map(({ field, label }) => ({ label, value: metrics[field] }))} />
+        </div>
       </section>
       <section aria-labelledby="report-insights">
         <h3 id="report-insights" className="font-semibold text-primary">AI insights</h3>

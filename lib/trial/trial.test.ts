@@ -104,6 +104,6 @@ describe("admin client", () => {
     };
     walk(join(root, "app"));
     walk(join(root, "lib"));
-    assert.deepEqual(users, ["lib/trial/accounts.ts"]);
+    assert.deepEqual(users, [join("lib", "trial", "accounts.ts")]);
   });
 });
