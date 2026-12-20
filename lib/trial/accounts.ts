@@ -2,9 +2,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { LOGO_BUCKET } from "@/lib/onboarding/branding-rules";
 import { buildTrialSeed } from "./sample-data";
-import { MAX_ACTIVE_TRIALS, TRIAL_NAME, isExpired, isTrialClaims, trialEmail } from "./rules";
+import { MAX_ACTIVE_TRIALS, TRIAL_NAME, trialEmail } from "./rules";
+import { cleanUpExpiredTrials, deleteTrial, isTrialUser } from "./cleanup";
 
 // Guest trials (SCRUM-33). Each visitor gets a throwaway organizer account with
 // sample data. The secret key is only used for Auth (create, sign in, delete)
@@ -73,31 +73,9 @@ async function openTrial(admin: SupabaseClient): Promise<boolean> {
   }
   return true;
 }
-
 export async function endTrial(userId: string): Promise<boolean> {
   const admin = createAdminClient();
-  if (!(await isTrialUser(admin, userId))) return false;
   return deleteTrial(admin, userId);
-}
-
-// Deletes trials past their time limit and returns how many are still active,
-// or null if the accounts couldn't be listed.
-async function cleanUpExpiredTrials(admin: SupabaseClient, now: Date): Promise<number | null> {
-  const perPage = 1000;
-  let active = 0;
-  for (let page = 1; ; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
-    if (error) {
-      console.error(`[trial] Could not list accounts: ${error.message}`);
-      return null;
-    }
-    for (const user of data.users) {
-      if (!isTrialClaims(user)) continue;
-      if (isExpired(user.created_at, now)) await deleteTrial(admin, user.id);
-      else active++;
-    }
-    if (data.users.length < perPage) return active;
-  }
 }
 
 // `supabase` is signed in as the trial user, so these inserts go through RLS.
@@ -117,25 +95,4 @@ async function seed(supabase: SupabaseClient, userId: string): Promise<boolean> 
     }
   }
   return true;
-}
-
-async function isTrialUser(admin: SupabaseClient, userId: string): Promise<boolean> {
-  const { data, error } = await admin.auth.admin.getUserById(userId);
-  return !error && isTrialClaims(data.user);
-}
-
-// Deleting the user removes the profile, organisation, events, reports and
-// comparison data (all `on delete cascade`). Uploaded logos are files, not
-// rows, so they're removed first.
-async function deleteTrial(admin: SupabaseClient, userId: string): Promise<boolean> {
-  await removeLogos(admin, userId);
-  const { error } = await admin.auth.admin.deleteUser(userId);
-  if (error) console.error(`[trial] Could not delete trial account: ${error.message}`);
-  return !error;
-}
-
-async function removeLogos(admin: SupabaseClient, userId: string): Promise<void> {
-  const bucket = admin.storage.from(LOGO_BUCKET);
-  const { data } = await bucket.list(userId);
-  if (data?.length) await bucket.remove(data.map((file) => `${userId}/${file.name}`));
 }
