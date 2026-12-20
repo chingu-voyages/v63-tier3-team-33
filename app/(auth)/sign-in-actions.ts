@@ -19,6 +19,7 @@ import {
 } from "@/lib/auth/signin";
 import { homePathWithProgress } from "@/lib/onboarding/progress";
 import { startTrial } from "@/lib/trial/accounts";
+import { scannerReturnPath } from "@/lib/qr/rules";
 
 export type SignInState = {
   message?: string;
@@ -79,6 +80,8 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     return { errors: { accountType: mismatch }, values };
   }
 
+  const scanner = scannerReturnPath(formData.get("next"));
+  if (scanner && (role === "manager" || role === "admin")) redirect(scanner);
   redirect(await homePathWithProgress(supabase, data.user.id, role));
 }
 

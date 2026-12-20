@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { REMEMBER_COOKIE, withSessionLifetime } from "@/lib/auth/signin";
 import { getSupabaseEnv } from "./env";
+import { scannerReturnPath } from "@/lib/qr/rules";
 
 /**
  * Runs before protected pages (see the matcher in /proxy.ts):
@@ -42,6 +43,8 @@ export async function updateSession(request: NextRequest) {
     const signInUrl = request.nextUrl.clone();
     signInUrl.pathname = "/sign-in";
     signInUrl.search = "";
+    const scannerPath = scannerReturnPath(request.nextUrl.pathname);
+    if (scannerPath) signInUrl.searchParams.set("next", scannerPath);
     return NextResponse.redirect(signInUrl);
   }
 

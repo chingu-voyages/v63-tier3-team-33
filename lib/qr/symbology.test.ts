@@ -1,0 +1,26 @@
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+import { loadQr } from "@journey-to-code/symbology";
+import { styledQr } from "@journey-to-code/symbology/style";
+import { QR_PRESETS, qrPresetFor, ticketPayload } from "./rules.ts";
+
+test("each random preset verifies branded tickets and scanner links", async () => {
+  const qr = await loadQr();
+  const logo = { href: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==", size: 0.14, padding: 0.5 };
+  const payloads = [
+    ticketPayload("b1000000-0000-0000-0000-000000000001"),
+    "https://event-planner.example.test/events/b1000000-0000-0000-0000-000000000001/scan",
+  ];
+  for (const payload of payloads) {
+    assert.equal(qrPresetFor(payload), qrPresetFor(payload));
+    for (const preset of QR_PRESETS) {
+      const result = styledQr(qr, payload, {
+        preset, logo,
+        colors: { foreground: "#6D28D9", background: "#ffffff", eyeFrame: "#6D28D9", eyeBall: "#6D28D9" },
+      });
+      assert.equal(result.report.verified, true);
+      assert.ok(result.svg, `${preset}: ${result.report.errors.join(", ")}`);
+      assert.ok(result.parts?.logo);
+    }
+  }
+});

@@ -9,6 +9,7 @@ import { GoogleButton } from "../_components/google-button";
 import { GuestButton } from "../_components/guest-button";
 import { CalendarCheckIcon } from "../_components/icons";
 import { SignInForm } from "./sign-in-form";
+import { scannerReturnPath } from "@/lib/qr/rules";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -26,8 +27,9 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
           <Suspense fallback={null}>
             <SignInNotices searchParams={searchParams} />
           </Suspense>
-          <SignInForm />
-          <GoogleButton />
+          <Suspense fallback={<p className="text-sm text-slate-500">Loading sign-in...</p>}>
+            <SignInOptions searchParams={searchParams} />
+          </Suspense>
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-4">
             <p className="mr-auto text-xs text-slate-600"><strong className="block text-sm text-slate-900">Explore EventPlanner</strong>
               Try sample events. No account needed.</p>
@@ -44,6 +46,12 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
       </div>
     </div>
   );
+}
+
+async function SignInOptions({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
+  const { next } = await searchParams;
+  const scanner = scannerReturnPath(next);
+  return <><SignInForm next={scanner} /><GoogleButton next={scanner} /></>;
 }
 
 async function SignInNotices({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
