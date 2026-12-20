@@ -9,6 +9,8 @@ import { AnalysisForm } from "./analysis-form";
 import { PromotionForm } from "./promotion-form";
 import { getComparison } from "@/lib/comparison/data";
 import { ComparisonForm } from "./comparison-form";
+import { listAttendees } from "@/lib/attendees/data";
+import { AttendeeList } from "./attendee-list";
 
 export const metadata = { title: "Event details" };
 
@@ -25,6 +27,7 @@ async function Content({ params, searchParams }: Props) {
   if (!event) notFound();
   const report = await getAnalysis(event.id);
   const comparison = await getComparison(event.id);
+  const attendees = await listAttendees(event.id);
   const { saved } = await searchParams;
   return (
     <>
@@ -49,6 +52,7 @@ async function Content({ params, searchParams }: Props) {
             <div className="sm:col-span-2"><dt className="font-semibold text-primary">Description</dt><dd className="mt-1 whitespace-pre-wrap text-primary-light">{event.description || "No description provided."}</dd></div>
           </dl>
         </section>
+        <AttendeeList key={`attendees-${event.id}`} eventId={event.id} attendees={attendees} />
         <ComparisonForm key={`comparison-${event.id}`} eventId={event.id} saved={comparison} reportAttendance={report?.metrics.attendance} />
         <PromotionForm key={`promotion-${event.id}`} eventId={event.id} />
         <AnalysisForm key={`analysis-${event.id}`} event={{
