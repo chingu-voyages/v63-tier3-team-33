@@ -42,7 +42,8 @@ Returning users retain their existing account type and are not asked again.
      `http://localhost:3000/auth/callback` for local development).
 5. **Optional:** set `NEXT_PUBLIC_SITE_URL` (for example in Vercel) so the
    callback URL doesn't depend on request headers. Without it, the app uses
-   the request's own host.
+   the request's own host. On Vercel, never set it to `http://localhost:3000`;
+   production OAuth callbacks must use the public HTTPS app URL.
 
 The Google client secret goes only in the Supabase dashboard. Never put it in
 the repo or `.env`.
