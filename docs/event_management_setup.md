@@ -26,9 +26,15 @@ changes. Attendees are owner-scoped and deleted with their event.
 
 Apply `supabase/migrations/20261219010000_attendee_check_ins.sql`. Check
 attendees in (or undo it) from the attendee list. The event's details page then
-shows registrations, check-ins and check-in rate for each source. Sources that
-differ only by case or outer spaces are combined, and attendees without a source
-count as "Unknown". Checking someone in or changing a source updates the summary.
+shows registrations, check-ins and check-in rate for each source. Checking
+someone in or changing a source updates the summary.
+
+Organizers pick each attendee's source from a fixed list: Email, Social Media,
+Referral, Search or Other. A registration saved without one is recorded as
+"Unknown". Sources typed as free text before this list existed are shown under
+the matching option (ignoring case and outer spaces) or, if none matches, under
+"Other". Editing such an attendee saves the shown option. The list lives in
+`SOURCE_OPTIONS` in `lib/attendees/rules.ts`.
 
 ## Comparing completed events
 
