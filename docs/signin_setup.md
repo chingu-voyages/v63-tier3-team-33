@@ -178,7 +178,7 @@ point it at a shared database.
 - There's no AI generation limit for trials. They share the app's Gemini free
   tier.
 
-**Cleanup scheduling.** Vercel runs `GET /api/trials/cleanup` hourly from
+**Cleanup scheduling.** Vercel runs `GET /api/trials/cleanup` once daily at UTC midnight from
 `vercel.json`. Set `CRON_SECRET` to the same high-entropy value in the deployment
 and keep `SUPABASE_SECRET_KEY` configured. The route rejects unauthenticated
 requests, uses the existing cleanup function, and returns 503 when cleanup or
