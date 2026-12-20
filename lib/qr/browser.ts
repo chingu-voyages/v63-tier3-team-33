@@ -20,6 +20,22 @@ export async function loadBrowserStyle(): Promise<typeof import("@journey-to-cod
   return import(/* webpackIgnore: true */ url);
 }
 
+export function renderQrWithFallback<TResult>(
+  renders: Array<() => TResult>,
+  isUsable: (result: TResult) => boolean,
+): { value: TResult; attempt: number } {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < renders.length; attempt += 1) {
+    try {
+      const value = renders[attempt]();
+      if (isUsable(value)) return { value, attempt };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("The QR code could not be rendered.");
+}
+
 export async function rasterLogo(url: string): Promise<string> {
   const response = await fetch(url);
   if (!response.ok) throw new Error("Could not load the organization logo.");
