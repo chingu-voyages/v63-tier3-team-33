@@ -4,11 +4,12 @@ import { requireUser } from "@/lib/auth/session";
 import { eventInput, getEvent } from "@/lib/events/data";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
 import { EventForm } from "../../_components/event-form";
+import { EventFormSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 
 export const metadata = { title: "Edit event" };
 
 export default function EditEventPage({ params }: { params: Promise<{ id: string }> }) {
-  return <Suspense fallback={<p className="p-6">Loading...</p>}><Content params={params} /></Suspense>;
+  return <Suspense fallback={<EventFormSkeleton />}><Content params={params} /></Suspense>;
 }
 
 async function Content({ params }: { params: Promise<{ id: string }> }) {

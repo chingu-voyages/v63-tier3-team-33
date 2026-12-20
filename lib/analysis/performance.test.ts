@@ -7,15 +7,16 @@ const metrics = { attendance: 80, expectedAttendance: 100, ticketsSold: 90, capa
 it("calculates performance from submitted numbers", () => {
   assert.deepEqual(calculatePerformance(metrics), {
     attendanceRatePercent: 88.9, percentOfExpectedAttendance: 80, attendanceVersusExpected: -20,
-    percentOfCapacitySold: 75, revenuePerAttendee: 15.43,
+    percentOfCapacitySold: 75, noShows: 10, unsoldTickets: 30, revenuePerAttendee: 15.43,
   });
 });
 
 it("omits figures with missing or zero inputs but keeps real zeros", () => {
   const values = (input: object) => Object.values(calculatePerformance(input)).filter((value) => value !== undefined);
   assert.deepEqual(values({}), []);
-  assert.deepEqual(values({ attendance: 0, revenue: 50, ticketsSold: 0 }), []);
-  assert.deepEqual(values({ attendance: 0, ticketsSold: 10, expectedAttendance: 5 }), [0, 0, -5]);
+  assert.deepEqual(values({ attendance: 0, revenue: 50, ticketsSold: 0 }), [0]);
+  assert.deepEqual(values({ attendance: 0, ticketsSold: 10, expectedAttendance: 5 }), [0, 0, -5, 10]);
+  assert.deepEqual(values({ attendance: 12, ticketsSold: 10 }), [120]);
 });
 
 it("keeps supported numbers and removes sentences with unsupported ones", () => {

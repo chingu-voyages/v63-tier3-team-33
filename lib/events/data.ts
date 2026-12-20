@@ -10,9 +10,12 @@ export type EventRecord = {
   location: string;
   description: string | null;
   expected_attendance: number | null;
+  qr_primary_color: string | null;
+  qr_secondary_color: string | null;
+  qr_logo_path: string | null;
 };
 
-const columns = "id, name, event_date, event_time, location, description, expected_attendance";
+const columns = "id, name, event_date, event_time, location, description, expected_attendance, qr_primary_color, qr_secondary_color, qr_logo_path";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function listEvents(ownerId: string): Promise<EventRecord[]> {

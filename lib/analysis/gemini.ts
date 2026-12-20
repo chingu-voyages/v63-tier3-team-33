@@ -90,7 +90,7 @@ export async function generateAnalysis(
 ): Promise<GeminiResult> {
   const hasAges = Object.keys(metrics).some((field) => field.startsWith("age"));
   const result = await generateStructuredContent([
-    "Analyze the submitted aggregate event data and return a concise qualitative report in plain text without Markdown.",
+    "Analyze the submitted aggregate event data and return a concise report in plain text without Markdown.",
     "Provide an overall summary, strengths, areas for improvement, attendance, demographics and revenue assessments, and audience engagement insights.",
     "Then give recommendations as three lists of two to four practical actions the organizer can take at their next similar event: attendance (ways to increase attendance and reduce no-shows), revenue (opportunities to improve revenue generation) and targeting (opportunities for better audience targeting, using the age breakdown).",
     "Base each action on a specific supplied figure and quote that figure exactly as it appears in the data. Keep each action to one or two sentences and do not repeat an action across lists.",

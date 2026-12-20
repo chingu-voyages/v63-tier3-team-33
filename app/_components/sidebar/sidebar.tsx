@@ -9,17 +9,19 @@ import { SidebarNavigation } from "./sidebar-navigation";
 function SidebarContents({
   onNavigate,
   signOutControl,
+  role,
   showLogo = true,
 }: {
   onNavigate?: () => void;
   signOutControl: ReactNode;
+  role: "admin" | "manager" | "guest";
   showLogo?: boolean;
 }) {
   return (
     <>
-      {showLogo && <SidebarLogo onClick={onNavigate} />}
+      {showLogo && <header><SidebarLogo onClick={onNavigate} /></header>}
 
-      <SidebarNavigation onNavigate={onNavigate} />
+      <SidebarNavigation onNavigate={onNavigate} role={role} />
 
       <div className="mt-auto border-t border-sidebar-stroke pt-4 [&_button]:text-white/75 [&_button]:hover:text-white">
         {signOutControl}
@@ -28,7 +30,7 @@ function SidebarContents({
   );
 }
 
-export function Sidebar({ signOutControl }: { signOutControl: ReactNode }) {
+export function Sidebar({ signOutControl, role }: { signOutControl: ReactNode; role: "admin" | "manager" | "guest" }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -39,8 +41,8 @@ export function Sidebar({ signOutControl }: { signOutControl: ReactNode }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 w-full shrink-0 items-center justify-between bg-transparent px-4 md:hidden">
-        <SidebarLogo iconOnly />
+      <header className="sticky top-0 z-30 flex h-16 w-full shrink-0 items-center justify-between bg-sidebar px-4 md:hidden">
+        <SidebarLogo />
         <button
           ref={menuButtonRef}
           type="button"
@@ -48,14 +50,14 @@ export function Sidebar({ signOutControl }: { signOutControl: ReactNode }) {
           aria-expanded={mobileOpen}
           aria-controls="mobile-sidebar"
           onClick={() => (mobileOpen ? closeMobileMenu() : setMobileOpen(true))}
-          className="grid place-items-center rounded-xl bg-transparent p-0 text-slate-700 hover:bg-transparent focus-visible:outline-2 focus-visible:outline-brand-600"
+          className="grid size-10 place-items-center rounded-xl text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
         >
           <Icon name="menu" />
         </button>
       </header>
 
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-stroke bg-sidebar px-5 py-6 md:flex">
-        <SidebarContents signOutControl={signOutControl} />
+        <SidebarContents role={role} signOutControl={signOutControl} />
       </aside>
 
       <div
@@ -93,6 +95,7 @@ export function Sidebar({ signOutControl }: { signOutControl: ReactNode }) {
           </div>
           <SidebarContents
             onNavigate={closeMobileMenu}
+            role={role}
             signOutControl={signOutControl}
             showLogo={false}
           />

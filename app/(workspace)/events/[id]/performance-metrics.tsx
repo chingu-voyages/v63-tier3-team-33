@@ -29,13 +29,13 @@ export function PerformanceMetrics({ metrics }: { metrics: AnalysisMetrics }) {
     { label: "Revenue per attendee", value: money(result.revenuePerAttendee), note: "Revenue ÷ attendance" },
   ];
   return (
-    <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {tiles.map(({ label, value, note, ring }) => <div key={label} className="flex items-center gap-3 rounded-2xl border border-line-strong bg-white p-4 shadow-sm">
+    <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {tiles.map(({ label, value, note, ring }) => <li key={label} className="flex items-center gap-3 rounded-2xl border border-line-strong bg-white p-4 shadow-sm">
         {ring !== undefined && <Ring value={ring} />}
-        <div className="min-w-0"><dt className="text-xs font-semibold text-slate-500">{label}</dt>
-          <dd className="mt-1 text-xl font-bold break-words text-primary">{value ?? "N/A"}</dd>
-          <dd className="mt-1 text-xs text-slate-500">{note}</dd></div>
-      </div>)}
-    </dl>
+        <div className="min-w-0"><p className="text-xs font-semibold text-slate-500">{label}</p>
+          <p className="mt-1 text-xl font-bold break-words text-primary">{value ?? "N/A"}</p>
+          <p className="mt-1 text-xs text-slate-500">{note}</p></div>
+      </li>)}
+    </ul>
   );
 }

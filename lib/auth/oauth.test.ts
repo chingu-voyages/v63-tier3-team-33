@@ -1,7 +1,58 @@
 // Run with `npm test`. See rules.test.ts for how the runner is set up.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { OAUTH_ERRORS, oauthErrorKey, oauthErrorMessage, postOAuthPath, safeNextPath, validateGoogleAccountChoice } from "./oauth.ts";
+import { OAUTH_ERRORS, oauthCallbackOrigin, oauthCallbackUrl, oauthErrorKey, oauthErrorMessage, postOAuthPath, safeNextPath, validateGoogleAccountChoice } from "./oauth.ts";
+
+describe("oauthCallbackOrigin", () => {
+  it("uses the actual preview deployment URL", () => {
+    assert.equal(
+      oauthCallbackOrigin({
+        vercelEnv: "preview",
+        vercelUrl: "preview-123.vercel.app",
+        configuredUrl: "https://event-planner.example",
+      }),
+      "https://preview-123.vercel.app",
+    );
+  });
+
+  it("uses the production canonical URL", () => {
+    assert.equal(
+      oauthCallbackOrigin({
+        vercelEnv: "production",
+        vercelUrl: "deployment-123.vercel.app",
+        productionUrl: "event-planner.example",
+        configuredUrl: "https://event-planner.example",
+      }),
+      "https://event-planner.example",
+    );
+  });
+
+  it("uses localhost only outside Vercel", () => {
+    assert.equal(oauthCallbackOrigin({ vercelEnv: "development" }), "http://localhost:3000");
+  });
+
+  it("rejects missing and malformed deployed origins", () => {
+    assert.throws(() => oauthCallbackOrigin({ vercelEnv: "preview" }), /Preview callback origin/);
+    assert.throws(() => oauthCallbackOrigin({
+      vercelEnv: "preview",
+      vercelUrl: "javascript:alert(1)",
+    }), /Preview callback origin/);
+    assert.throws(() => oauthCallbackOrigin({
+      vercelEnv: "preview",
+      requestOrigin: "https://evil.example",
+    }), /Preview callback origin/);
+  });
+
+  it("builds a callback URL and preserves only a safe next path", () => {
+    assert.equal(
+      oauthCallbackUrl({
+        vercelEnv: "preview",
+        vercelUrl: "preview-123.vercel.app",
+      }, "/events/a1000000-0000-4000-8000-000000000001/scan"),
+      "https://preview-123.vercel.app/auth/callback?next=%2Fevents%2Fa1000000-0000-4000-8000-000000000001%2Fscan",
+    );
+  });
+});
 
 describe("validateGoogleAccountChoice", () => {
   it("requires a self-service account type and agreement to the terms", () => {

@@ -12,13 +12,14 @@ import { ComparisonForm } from "./comparison-form";
 import { listAttendees } from "@/lib/attendees/data";
 import { AttendeeList } from "./attendee-list";
 import { SourceTurnout } from "./source-turnout";
+import { EventDetailsSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 
 export const metadata = { title: "Event details" };
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> };
 
 export default function EventDetailsPage(props: Props) {
-  return <Suspense fallback={<p className="p-6">Loading...</p>}><Content {...props} /></Suspense>;
+  return <Suspense fallback={<EventDetailsSkeleton />}><Content {...props} /></Suspense>;
 }
 
 async function Content({ params, searchParams }: Props) {
@@ -35,9 +36,9 @@ async function Content({ params, searchParams }: Props) {
       <WorkspaceHeader fullName={user.fullName} />
       <main className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 md:px-8">
         <Link href="/dashboard" className="text-sm font-medium text-brand-700 hover:underline">← Back to dashboard</Link>
-        {(saved === "created" || saved === "updated") && (
+        {(saved === "created" || saved === "updated" || saved === "branding") && (
           <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            Event {saved === "created" ? "created" : "updated"} successfully.
+            {saved === "branding" ? "Event QR branding saved." : `Event ${saved} successfully.`}
           </p>
         )}
         <section className="space-y-6 rounded-2xl border border-line-strong bg-white p-5 shadow-sm sm:p-8">
@@ -53,6 +54,10 @@ async function Content({ params, searchParams }: Props) {
             <div className="sm:col-span-2"><dt className="font-semibold text-primary">Description</dt><dd className="mt-1 whitespace-pre-wrap text-primary-light">{event.description || "No description provided."}</dd></div>
           </dl>
         </section>
+        <div className="flex flex-wrap gap-3">
+          <Link href={`/events/${event.id}/scan`} className="inline-block rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-bold text-brand-700 hover:bg-brand-100">Scan attendee QR codes</Link>
+          <Link href={`/events/${event.id}/branding`} className="inline-block rounded-xl border border-brand-200 bg-white px-4 py-2 text-sm font-bold text-brand-700 hover:bg-brand-50">Customize event QR branding</Link>
+        </div>
         <AttendeeList key={`attendees-${event.id}`} eventId={event.id} attendees={attendees} />
         <SourceTurnout attendees={attendees} />
         <ComparisonForm key={`comparison-${event.id}`} eventId={event.id} saved={comparison} reportAttendance={report?.metrics.attendance} />

@@ -160,6 +160,16 @@ describe("Gemini analysis", () => {
     assert.equal(result.report.revenue, "Each attendee brought in $15.43.");
   });
 
+  it("removes unsupported numbers from recommended actions", async () => {
+    const groups = { ...recommendations, attendance: ["80 people attended. Expect a 30% lift.", "Remind the 80 attendees."] };
+    const result = await generateAnalysis({ attendance: 80 }, "synthetic", replying({ ...report, recommendations: groups }));
+    assert.ok(result.ok);
+    assert.deepEqual(result.report.recommendations.attendance, ["80 people attended.", "Remind the 80 attendees."]);
+    const invalid = { ...groups, attendance: ["80 attendees and a 30% lift.", "Remind the 80 attendees."] };
+    assert.deepEqual(await generateAnalysis({ attendance: 80 }, "synthetic", replying({ ...report, recommendations: invalid })),
+      { ok: false, reason: "empty" });
+  });
+
   it("trims recommended actions", async () => {
     const padded = { ...report, recommendations: { ...recommendations, revenue: ["  Add a sponsor slot to the 10 USD.  ", " Build on 10 with partners. "] } };
     const result = await generateAnalysis({ revenue: 10, currency: "USD" }, "synthetic", replying(padded));

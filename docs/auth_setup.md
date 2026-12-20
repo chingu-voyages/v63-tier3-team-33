@@ -78,6 +78,18 @@ where id = (select id from auth.users where email = 'person@example.com');
 
 The new role takes effect on that user's next page load.
 
+### Managing accounts as an admin
+
+Admins configured with `public.profiles.role = 'admin'` can open
+`/admin/accounts`. The page uses the server-only `SUPABASE_SECRET_KEY` to:
+
+- ban or restore accounts through Supabase Auth;
+- mark profiles disabled or active for immediate RLS enforcement;
+- delete an account and its avatar and organization-logo uploads after confirmation.
+
+An admin cannot ban or delete the account they are currently using. Account
+deletion is destructive and should be confirmed by entering `DELETE`.
+
 | File | Purpose |
 | --- | --- |
 | `lib/auth/rules.ts` | Pure validation, error messages and routing rules (unit tested) |
@@ -164,7 +176,28 @@ Server actions: `app/(auth)/password-actions.ts`.
 | Rate limiting / resend | Supabase (60s per address); new code replaces the old one |
 | Password hashed, old password invalid | Supabase (`updateUser`) |
 | Other sessions invalidated | Supabase signs out every other session on password change; we then sign out the current one too |
-| Only verified-code sessions can set a password | `canResetPassword()`: the session must have verified an emailed code in the last 15 minutes (`RESET_WINDOW_SECONDS`) |
+| Only recovery-verified sessions can use the reset action | After `verifyOtp(type: "recovery")`, the server records a 15-minute, single-use grant bound to the verified user and Supabase session |
+
+Apply `supabase/migrations/20261223000000_password_recovery_grants.sql` and set
+the server-only `SUPABASE_SECRET_KEY` before deploying. Only the server's
+`service_role` can call the narrowly scoped grant functions; ordinary clients
+cannot read or issue grants. No OTP or recovery token is stored in the grant.
+The database checks that the session belongs to the user and still exists.
+Issuing a new grant replaces the user's prior grant; a successful consume
+prevents concurrent or repeated reset attempts. The grant is consumed before
+calling Supabase to update the password, so a failed or uncertain update
+requires a new recovery code. Expired grants are removed when a later recovery
+is verified.
+
+This protects the application's reset action. Supabase Auth separately permits
+authenticated users to call `updateUser({ password })` directly; this grant does
+not impose a project-wide recovery-only policy on that endpoint.
+
+Run `supabase/tests/password_recovery_grants.sql` with `psql -v ON_ERROR_STOP=1`
+against a migrated disposable database. The concurrent database test in
+`lib/auth/password-recovery.test.ts` additionally requires `RECOVERY_DB_TEST=1`,
+`PGHOST=127.0.0.1`, `PGDATABASE=password_recovery_test`, and PostgreSQL connection
+environment variables; never point it at a shared database.
 
 **Unverified accounts:** if someone who never verified their sign-up uses
 Forgot Password, verifying the reset code also confirms their email. Supabase

@@ -3,27 +3,27 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { requireTrialAccess } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/oauth";
 import { isRole } from "@/lib/auth/rules";
 import { homePathWithProgress } from "@/lib/onboarding/progress";
 import { AuthCard } from "../_components/auth-card";
 import { UsersIcon } from "../_components/icons";
-import { Logo } from "../_components/logo";
 import { signOut } from "../sign-in-actions";
 import { AccountTypeForm } from "./account-type-form";
+import { FieldsSkeleton } from "@/app/_components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Choose your account type" };
 
 export default function ChooseAccountTypePage({ searchParams }: PageProps<"/choose-account-type">) {
   return (
     <div className="w-full max-w-xl space-y-6">
-      <div className="flex justify-center"><Logo /></div>
       <AuthCard
         icon={<UsersIcon className="size-6" />}
         title="Choose your account type"
         subtitle="Choose how you plan to use EventPlanner to finish setting up your account."
       >
-        <Suspense fallback={<p className="text-sm text-slate-500">Loading…</p>}>
+        <Suspense fallback={<FieldsSkeleton rows={2} />}>
           <Content searchParams={searchParams} />
         </Suspense>
       </AuthCard>
@@ -36,6 +36,7 @@ async function Content({ searchParams }: Pick<PageProps<"/choose-account-type">,
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/sign-in");
+  await requireTrialAccess(supabase);
 
   const { data: profile, error } = await supabase
     .from("profiles")

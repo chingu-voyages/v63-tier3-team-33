@@ -1,34 +1,40 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { getEventSettings } from "@/lib/onboarding/data";
+import { readOnboardingProgress } from "@/lib/onboarding/event-settings-data";
+import { nextOnboardingPath } from "@/lib/onboarding/rules";
+import { createClient } from "@/lib/supabase/server";
 import { SettingsIcon } from "@/app/(auth)/_components/icons";
-import { OnboardingSteps } from "../_components/onboarding-steps";
+import { OnboardingFrame } from "../_components/onboarding-frame";
 import { StepCard } from "../_components/step-card";
 import { EventSettingsForm } from "./event-settings-form";
+import { FieldsSkeleton } from "@/app/_components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Event settings" };
 
 export default function EventSettingsPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <OnboardingSteps current="event-settings" />
+    <OnboardingFrame current="event-settings">
 
       <StepCard
         icon={<SettingsIcon className="size-6" />}
         title="Step 3: Event Settings"
         subtitle="Configure your default event preferences and settings."
       >
-        <Suspense fallback={<p className="text-sm text-slate-500">Loading…</p>}>
+        <Suspense fallback={<FieldsSkeleton rows={4} />}>
           <Content />
         </Suspense>
       </StepCard>
-    </div>
+    </OnboardingFrame>
   );
 }
 
 async function Content() {
   const user = await requireUser("manager", "admin");
+  const progress = await readOnboardingProgress(await createClient(), user.id);
+  if (!progress.organisationSaved || !progress.brandingSaved) redirect(nextOnboardingPath(progress));
   const saved = await getEventSettings(user.id);
   return <EventSettingsForm saved={saved} />;
 }

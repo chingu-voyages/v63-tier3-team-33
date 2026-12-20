@@ -1,6 +1,6 @@
+import { FormAlert } from "@/app/(auth)/_components/form";
 import { BarChart } from "./bar-chart";
 import { PerformanceMetrics } from "./performance-metrics";
-import { FormAlert } from "@/app/(auth)/_components/form";
 import type { SavedAnalysis } from "@/lib/analysis/data";
 import { RECOMMENDATION_GROUPS, type RecommendationGroup, type Recommendations } from "@/lib/analysis/gemini";
 import type { MetricField } from "@/lib/analysis/rules";

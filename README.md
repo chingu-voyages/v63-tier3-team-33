@@ -1,84 +1,90 @@
-# Event Planner
+# EventPlanner
 
-Event Planner is a Chingu Voyage project intended to help people plan events.
-The team is establishing the development foundation; no application functionality
-is available on `main` yet.
+EventPlanner helps organizers plan events, manage attendees, promote events with
+AI, and measure how each event performed.
+
+**Live app:** <https://v63-tier3-team-33.vercel.app>
+
+Choose **Try the demo** to explore with sample events, without an account.
+
+## Features
+
+- **Events:** create, edit and search events from a dashboard with turnout totals.
+- **Attendees:** add, edit and search attendees by name or registration ID, and
+  check them in.
+- **AI promotion:** generate an email and social caption, edit them, ask for
+  revisions, and copy the result.
+- **AI event report:** attendance, revenue and ticket sales with charts, plus AI
+  insights and grouped recommendations.
+- **Accounts and branding:** email or Google sign-in, password reset, and guided
+  organisation, brand and event setup.
+- **Installable app:** add EventPlanner to your home screen or desktop. A branded
+  offline page appears when a full page navigation cannot reach the server.
+
+## Additional features
+
+| Feature | What it does |
+| --- | --- |
+| Guest demo | Each visitor gets a private trial account with sample data, deleted after 24 hours. |
+| Event comparison | Compares registrations, attendance and targets across two or more completed events. Missing values show N/A. |
+| Turnout by source | Shows registrations and check-ins for every promotional source, including "Unknown", and updates when either changes. |
+| Verified AI numbers | The app calculates the figures and removes AI sentences that cite unsupported numbers. |
 
 ## Technology stack
 
-- Next.js with the App Router and TypeScript
-- Next.js server-side functionality for the backend
-- Supabase for the database and backend services
-- Tailwind CSS for styling
-- Jira for planning and GitHub for code collaboration
-
-The deployment provider is Vercel.
-
-## Current status
-
-The current `main` branch contains documentation, not an initialized application.
-An existing `scaffold-next-js` branch contains a Next.js scaffold with an npm
-lockfile and `dev`, `build`, `start`, and `lint` scripts; it has not been merged
-into `main`. Coordinate its review and integration through `development` rather
-than recreating it. The shared baseline requires Node.js 26 or newer.
-
-## Prerequisites
-
-- Git and access to this GitHub repository
-- Access to the team's Jira workspace
-- Node.js 26 or newer and npm for the application once the scaffold is
-  integrated
-- Access to the team's Supabase configuration when integration is ready
+- Next.js (App Router) and TypeScript
+- Supabase for authentication, database and file storage
+- Google Gemini for promotional copy and event insights
+- Tailwind CSS
+- Vercel for deployment; Jira for planning
 
 ## Local setup
 
-1. Clone the repository:
+You need Git, Node.js 26 or newer, and access to the team's Supabase project.
+
+1. Clone the repository and install dependencies:
    ```sh
    git clone https://github.com/chingu-voyages/v63-tier3-team-33.git
    cd v63-tier3-team-33
+   npm ci
    ```
-2. Once the team has published the shared `development` branch, fetch it and
-   check it out:
-   ```sh
-   git fetch origin
-   git switch --track origin/development
-   ```
-   Until then, coordinate with the team before starting shared integration work.
-3. Follow [CONTRIBUTING.md](./CONTRIBUTING.md) to select a Jira task and
-   create a task branch.
+2. Copy `.env.example` to `.env.local` and fill in the values it describes.
+   Set `NEXT_PUBLIC_SITE_URL` to the public site URL for social previews on
+   non-Vercel deployments. Never commit real credentials.
+3. Apply the migrations in `supabase/migrations` to your Supabase project, in
+   order (for example with `supabase db push`).
+4. Start the app with `npm run dev` and open <http://localhost:3000>.
 
-### Supabase and environment variables
+On Windows, open the project folder with an uppercase drive letter (`E:\`, not
+`e:\`); otherwise `npm run build` fails on `/_global-error`.
 
-There are no required environment variables on the current baseline.
-[.env.example](./.env.example) is a placeholder for variables introduced by the
-Supabase integration; do not put credentials in it. Once that integration is
-available, copy the example to `.env.local` and fill in the documented values
-from the team's existing Supabase project or an agreed local Supabase instance.
-Use the Supabase project dashboard for project URL and appropriate keys, or the
-local Supabase CLI output when using a configured local instance. Setting up a
-local instance requires the Supabase CLI, a compatible container runtime, and
-project configuration; these are not yet present in this baseline.
+## Installing and offline access
 
-Never commit `.env.local` or share real credentials. Public client configuration
-is not secret; keep any service-role key exclusively in server-side environment
-variables and never expose it to client-side code.
+On supported browsers, use the browser's install option to add EventPlanner to
+your device. On iOS, use Share > Add to Home Screen. Installation and the
+service worker require HTTPS (or localhost), and the service worker is enabled
+in production builds only.
 
-## Development commands
+An internet connection is required to view or change events and account data.
+The service worker caches only the public offline page; it does not cache
+authenticated pages, API responses, or changes made offline. Browser support and
+install prompts vary by device.
 
-There are no runnable application scripts on `main` yet. The scaffold's npm
-lockfile and scripts provide the following commands once it is reviewed and
-integrated:
+## Commands
 
 ```sh
-npm ci          # Install dependencies from the lockfile
-npm run dev     # Start the development server
-npm run lint    # Run ESLint
-npm run build   # Build for production
-npm start       # Start the production build
+npm run dev        # Start the development server
+npm run build      # Build for production
+npm start          # Start the production build
+npm test           # Run unit tests
+npm run typecheck  # Check types
+npm run lint       # Run ESLint
 ```
 
-These commands have not been verified on the current baseline, which has no
-application test suite or development server.
+## Contributing
+
+Create task branches from `development` and follow
+[CONTRIBUTING.md](./CONTRIBUTING.md). `main` holds released code.
 
 ## Team documents
 
@@ -88,7 +94,15 @@ application test suite or development server.
 - [Decision log](./docs/team_decision_log.md)
 - [Auth setup (Supabase + Brevo)](./docs/auth_setup.md)
 - [Onboarding setup (organisation and branding)](./docs/onboarding_setup.md)
+- [Sign-in and guest demo setup](./docs/signin_setup.md)
+- [Google sign-in setup](./docs/google_signin_setup.md)
+- [Event management setup](./docs/event_management_setup.md)
 - [Meeting templates](./docs)
+
+## Credits
+
+Event photos are from [Unsplash](https://unsplash.com), used under the
+[Unsplash License](https://unsplash.com/license).
 
 ## Our Team
 

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { LOGO_BUCKET, type BrandingInput, type LogoUpload } from "./branding-rules";
 import { runBrandingSave, type BrandingStore, type SaveBrandingResult } from "./branding-save";
 import type { EventSettingsInput } from "./event-settings-rules";
+import { readEventSettings, writeEventSettings } from "./event-settings-data";
 import type { OrganisationInput } from "./rules";
 
 export type { SaveBrandingResult } from "./branding-save";
@@ -158,14 +159,9 @@ function logFailure(action: string, error: { message: string } | null): void {
 }
 
 export async function getEventSettings(ownerId: string): Promise<EventSettingsInput | null> {
-  void ownerId;
-  return null;
+  return readEventSettings(await createClient(), ownerId);
 }
 
-// Placeholder until the event settings columns exist (DB ticket). The real save
-// should also mark all three onboarding steps complete (SCRUM-15 AC10, AC11).
 export async function saveEventSettings(ownerId: string, settings: EventSettingsInput): Promise<{ ok: boolean }> {
-  void ownerId;
-  void settings;
-  return { ok: true };
+  return writeEventSettings(await createClient(), ownerId, settings);
 }

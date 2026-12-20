@@ -60,6 +60,7 @@ describe("trial sample data", () => {
     assert.match(seed.organisation.primary_color, /^#[0-9A-F]{6}$/);
     assert.match(seed.organisation.secondary_color, /^#[0-9A-F]{6}$/);
     assert.ok(seed.organisation.branding_saved_at);
+    assert.ok(seed.organisation.event_settings_completed_at);
   });
 
   it("contains nothing that looks like a real person's contact details", () => {
@@ -80,7 +81,7 @@ describe("trial rules", () => {
 
   it(`expires trials after ${TRIAL_HOURS} hours`, () => {
     const start = "2027-02-10T00:00:00Z";
-    assert.equal(isExpired(start, new Date("2027-02-10T23:59:00Z")), false);
+    assert.equal(isExpired(start, new Date("2027-02-10T23:59:59.999Z")), false);
     assert.equal(isExpired(start, new Date("2027-02-11T00:00:00Z")), true);
     assert.equal(isExpired("not a date", now), true);
   });
@@ -91,7 +92,7 @@ describe("trial rules", () => {
 });
 
 describe("admin client", () => {
-  it("is only used by lib/trial/accounts.ts", () => {
+  it("is only used by trial management, scheduled cleanup, recovery authorization, and account administration", () => {
     const root = new URL("../../", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
     const importsAdmin = /(?:from|require\(|import\()\s*["'][^"']*supabase\/admin["']/;
     const users: string[] = [];
@@ -99,11 +100,17 @@ describe("admin client", () => {
       for (const name of readdirSync(dir)) {
         const path = join(dir, name);
         if (statSync(path).isDirectory()) walk(path);
-        else if (/\.tsx?$/.test(name) && importsAdmin.test(readFileSync(path, "utf8"))) users.push(relative(root, path));
+        else if (/\.tsx?$/.test(name) && importsAdmin.test(readFileSync(path, "utf8"))) users.push(relative(root, path).replaceAll("\\", "/"));
       }
     };
     walk(join(root, "app"));
     walk(join(root, "lib"));
-    assert.deepEqual(users, [join("lib", "trial", "accounts.ts")]);
+    assert.deepEqual(users.sort(), [
+      "app/(workspace)/admin/accounts/actions.ts",
+      "app/(workspace)/admin/accounts/page.tsx",
+      "app/api/trials/cleanup/route.ts",
+      "lib/auth/recovery.ts",
+      "lib/trial/accounts.ts",
+    ]);
   });
 });

@@ -4,13 +4,19 @@ import { useActionState } from "react";
 import { signInWithGoogle, type GoogleSignInState } from "../google-actions";
 import { FormAlert } from "./form";
 
-export function GoogleButton() {
+export function GoogleButton({ next }: { next?: string }) {
   const [state, action, pending] = useActionState<GoogleSignInState, FormData>(signInWithGoogle, {});
 
   return (
     <div className="space-y-3">
+      <div className="flex items-center gap-3 text-xs font-medium text-slate-500">
+        <span className="h-px flex-1 bg-slate-200" />
+        <span>or</span>
+        <span className="h-px flex-1 bg-slate-200" />
+      </div>
       <FormAlert>{state.error}</FormAlert>
       <form action={action}>
+        {next && <input type="hidden" name="next" value={next} />}
         <button
           type="submit"
           disabled={pending}
@@ -25,11 +31,6 @@ export function GoogleButton() {
           {pending ? "Connecting to Google…" : "Continue with Google"}
         </button>
       </form>
-      <div className="flex items-center gap-3 text-xs font-medium text-slate-500">
-        <span className="h-px flex-1 bg-slate-200" />
-        <span>or continue with email</span>
-        <span className="h-px flex-1 bg-slate-200" />
-      </div>
     </div>
   );
 }

@@ -313,7 +313,7 @@ function Checkbox({ name, label, defaultChecked, disabled, hint }: CheckboxProps
   const hintId = `${name}-hint`;
   return (
     <div>
-      <label className={`inline-flex items-center gap-2 text-sm ${disabled ? "text-slate-400" : "cursor-pointer text-slate-700"}`}>
+      <label className={`inline-flex items-center gap-2 text-sm ${disabled ? "text-slate-600" : "cursor-pointer text-slate-700"}`}>
         <input
           type="checkbox"
           name={name}
@@ -325,7 +325,7 @@ function Checkbox({ name, label, defaultChecked, disabled, hint }: CheckboxProps
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="mt-0.5 ml-6 text-xs text-slate-400">
+        <p id={hintId} className="mt-0.5 ml-6 text-xs text-slate-600">
           {hint}
         </p>
       )}
