@@ -12,6 +12,34 @@ import { homePathFor, isRole, isSelfServiceRole, type Role } from "./rules.ts";
 
 export const OAUTH_PROVIDER = "google";
 
+function httpOrigin(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return undefined;
+    return url.origin;
+  } catch {
+    return undefined;
+  }
+}
+
+export function oauthCallbackOrigin(
+  configured: string | undefined,
+  requestOrigin: string | undefined,
+  vercelUrl: string | undefined,
+): string {
+  const request = httpOrigin(requestOrigin);
+  if (request) return request;
+
+  const publicConfigured = httpOrigin(configured);
+  if (publicConfigured) return publicConfigured;
+
+  const vercel = httpOrigin(vercelUrl?.startsWith("http") ? vercelUrl : `https://${vercelUrl}`);
+  if (vercel) return vercel;
+
+  return "http://localhost:3000";
+}
+
 export function validateGoogleAccountChoice(accountType: string, acceptedTerms: boolean): {
   error?: string;
   termsError?: string;
