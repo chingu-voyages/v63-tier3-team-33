@@ -178,13 +178,13 @@ point it at a shared database.
 - There's no AI generation limit for trials. They share the app's Gemini free
   tier.
 
-**Cleanup scheduling.** New trials still trigger cleanup, but idle deployments
-will retain expired data until another trial starts. No scheduler is configured
-in this repository. For prompt removal, run `cleanUpExpiredTrials` from
-`lib/trial/cleanup.ts` on a managed schedule (for example, hourly) in a trusted
-server-side job using the existing restricted Supabase secret key. Keep the job
-private, monitor failures, and retry them; do not expose the secret or an
-unauthenticated cleanup endpoint. This job is not required for access expiration.
+**Cleanup scheduling.** Vercel runs `GET /api/trials/cleanup` once daily at UTC midnight from
+`vercel.json`. Set `CRON_SECRET` to the same high-entropy value in the deployment
+and keep `SUPABASE_SECRET_KEY` configured. The route rejects unauthenticated
+requests, uses the existing cleanup function, and returns 503 when cleanup or
+cleanup configuration fails. Vercel Cron sends the configured secret as a
+Bearer authorization header. This job is not required for access expiration,
+which is enforced server-side on every workspace request.
 
 **Secret key.** Creating, signing in and deleting accounts needs the Supabase
 **secret key** (`sb_secret_…`, Project Settings > API Keys). Put it in `.env`
