@@ -1,7 +1,27 @@
 // Run with `npm test`. See rules.test.ts for how the runner is set up.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { OAUTH_ERRORS, oauthErrorKey, oauthErrorMessage, postOAuthPath, safeNextPath, validateGoogleAccountChoice } from "./oauth.ts";
+import { OAUTH_ERRORS, oauthCallbackOrigin, oauthErrorKey, oauthErrorMessage, postOAuthPath, safeNextPath, validateGoogleAccountChoice } from "./oauth.ts";
+
+describe("oauthCallbackOrigin", () => {
+  it("uses the Vercel request host instead of a localhost environment override", () => {
+    assert.equal(
+      oauthCallbackOrigin(
+        "http://localhost:3000",
+        "https://event-planner.vercel.app",
+        "event-planner.vercel.app",
+      ),
+      "https://event-planner.vercel.app",
+    );
+  });
+
+  it("keeps localhost as the origin for local development", () => {
+    assert.equal(
+      oauthCallbackOrigin("http://localhost:3000", "http://127.0.0.1:3000", undefined),
+      "http://127.0.0.1:3000",
+    );
+  });
+});
 
 describe("validateGoogleAccountChoice", () => {
   it("requires a self-service account type and agreement to the terms", () => {
