@@ -119,6 +119,49 @@ authenticated storage operations, without changing existing ownership
 policies. Public logo URLs remain public as before. Apply the trial-expiration
 migration before deploying this code.
 
+**Capacity and deployment.** Apply
+`supabase/migrations/20261222000000_enforce_trial_capacity.sql` before deploying
+the application. An `auth.users` trigger takes a transaction-scoped PostgreSQL
+advisory lock before counting active trial accounts. The Auth insert commits
+the account and its capacity together; rollback releases the lock and leaves
+no reservation. The trigger also checks changes that could reactivate an
+expired account. Auth transactions creating or reactivating trials must use
+PostgreSQL's `read committed` isolation, so a waiter sees the preceding
+commit. The application count is only an early user-friendly check; the
+database is authoritative. Both limits are 50 and both expiration windows
+are 24 hours; update them together if the product policy ever changes.
+The migration does not add an index to Supabase-managed `auth.users`, because
+the migration role may not own that table. The capacity check scans Auth users
+while holding the lock, so monitor trial creation latency as the user base grows.
+The migration role still needs schema access, `SELECT` and `TRIGGER` privileges
+on `auth.users`; do not grant these privileges to application users.
+
+Expired trials do not consume capacity, even before cleanup. Existing active
+trials over the limit are left intact; new ones are refused until the count
+drops below 50. Reset creates a replacement before deleting the original, so
+at capacity it fails without deleting the original trial. If initialization
+fails after Auth returns a user, the app attempts to sign out and delete that
+trial. Failed cleanup is logged and retried on later trial starts. If an Auth
+creation response is lost, the app may not know the new user ID; that trial
+still expires after 24 hours and is then eligible for cleanup.
+
+Cleanup lists accounts before deleting expired trials and verifies the trial
+flag and expiry again; it removes logo files before the account. Storage or
+Auth failures are logged, and surviving accounts are retried on later trial
+starts. Concurrent cleanup can shift Auth listing pages, so a missed expired
+account is picked up on a subsequent run.
+
+To verify that the migration works without Auth table ownership, run
+`supabase/tests/trial_capacity_migration.sql` as a PostgreSQL superuser against
+an empty, disposable database named `trial_capacity_test`. To verify the guard,
+run `supabase/tests/trial_capacity.sql` with `psql -v ON_ERROR_STOP=1` against
+an empty, migrated disposable database. The
+concurrent application test in `lib/trial/concurrency.test.ts` additionally
+requires `TRIAL_CAPACITY_TEST=1`, `PGHOST=127.0.0.1`,
+`PGDATABASE=trial_capacity_test`, and the usual PostgreSQL connection
+environment variables. It creates and removes synthetic Auth users, so never
+point it at a shared database.
+
 **Keeping it safe**
 
 - Each trial is a normal organizer account, so the existing Row Level Security
@@ -129,9 +172,9 @@ migration before deploying this code.
 - Reset and End demo check that the account really is a trial before changing
   anything, so they can never touch a real account.
 - Cleanup lists all account pages before deleting trials and rechecks the trial
-  flag before touching their logos or account. If listing or removing logos
+  flag and expiration before touching their logos or account. If listing or removing logos
   fails, it keeps the account so cleanup can retry; already removed files do not
-  prevent a retry. Failed deletions count against the trial capacity.
+  prevent a retry. Expired trials do not count against active trial capacity.
 - There's no AI generation limit for trials. They share the app's Gemini free
   tier.
 

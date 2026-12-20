@@ -34,45 +34,84 @@ export async function resetTrial(userId: string): Promise<boolean> {
   const admin = createAdminClient();
   if (!(await isTrialUser(admin, userId))) return false;
   if (!(await openTrial(admin))) return false;
-  await deleteTrial(admin, userId);
+  try {
+    if (!(await deleteTrial(admin, userId))) console.error("[trial] Could not clean up the previous trial.");
+  } catch (error) {
+    console.error("[trial] Could not clean up the previous trial.", error);
+  }
   return true;
 }
 
 async function openTrial(admin: SupabaseClient): Promise<boolean> {
   const email = trialEmail(crypto.randomUUID());
-  const { data, error } = await admin.auth.admin.createUser({
-    email,
-    email_confirm: true,
-    // The profile trigger reads role and full_name from here, making this a finished organizer profile.
-    user_metadata: { role: "manager", full_name: TRIAL_NAME },
-    app_metadata: { trial: true },
-  });
+  let result;
+  try {
+    result = await admin.auth.admin.createUser({
+      email,
+      email_confirm: true,
+      // The profile trigger reads role and full_name from here, making this a finished organizer profile.
+      user_metadata: { role: "manager", full_name: TRIAL_NAME },
+      app_metadata: { trial: true },
+    });
+  } catch (error) {
+    console.error("[trial] Could not create the trial account.", error);
+    return false;
+  }
+  const { data, error } = result;
   if (error || !data.user) {
     console.error(`[trial] Could not create the trial account: ${error?.message ?? "no user returned"}`);
+    if (data.user) {
+      try {
+        if (!(await deleteTrial(admin, data.user.id))) console.error("[trial] Could not clean up the failed trial.");
+      } catch (cleanupError) {
+        console.error("[trial] Could not clean up the failed trial.", cleanupError);
+      }
+    }
     return false;
   }
   const userId = data.user.id;
-
-  // Sign in without a password: generateLink only returns the token (no email
-  // is sent) and verifying it here sets this browser's session cookies.
-  const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
-  const supabase = await createClient({ remember: false });
-  const { error: signInError } = linkError
-    ? { error: linkError }
-    : await supabase.auth.verifyOtp({ type: "magiclink", token_hash: link.properties.hashed_token });
-  if (signInError) {
-    console.error(`[trial] Could not sign in to the trial account: ${signInError.message}`);
-    await deleteTrial(admin, userId);
+  let supabase: SupabaseClient | undefined;
+  let signedIn = false;
+  let complete = false;
+  try {
+    // The magic link returns a token without sending email.
+    const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+    if (linkError) {
+      console.error(`[trial] Could not sign in to the trial account: ${linkError.message}`);
+      return false;
+    }
+    supabase = await createClient({ remember: false });
+    const { error: signInError } = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: link.properties.hashed_token });
+    if (signInError) {
+      console.error(`[trial] Could not sign in to the trial account: ${signInError.message}`);
+      return false;
+    }
+    signedIn = true;
+    if (!(await seed(supabase, userId))) return false;
+    complete = true;
+    return true;
+  } catch (error) {
+    console.error("[trial] Could not initialize the trial account.", error);
     return false;
+  } finally {
+    if (!complete) {
+      if (signedIn && supabase) {
+        try {
+          const { error } = await supabase.auth.signOut({ scope: "local" });
+          if (error) console.error(`[trial] Could not sign out of the failed trial: ${error.message}`);
+        } catch (error) {
+          console.error("[trial] Could not sign out of the failed trial.", error);
+        }
+      }
+      try {
+        if (!(await deleteTrial(admin, userId))) console.error("[trial] Could not clean up the failed trial.");
+      } catch (error) {
+        console.error("[trial] Could not clean up the failed trial.", error);
+      }
+    }
   }
-
-  if (!(await seed(supabase, userId))) {
-    await supabase.auth.signOut({ scope: "local" });
-    await deleteTrial(admin, userId);
-    return false;
-  }
-  return true;
 }
+
 export async function endTrial(userId: string): Promise<boolean> {
   const admin = createAdminClient();
   return deleteTrial(admin, userId);

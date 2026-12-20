@@ -123,7 +123,7 @@ describe("trial cleanup", () => {
       const service = trialService([user]);
       service.files.set(user.id, ["logo.png"]);
       service.fail(failure);
-      assert.equal(await cleanUpExpiredTrials(service.client, now), 1);
+      assert.equal(await cleanUpExpiredTrials(service.client, now), 0);
       assert.equal(service.users.has(user.id), true);
       if (failure !== "delete-user") assert.deepEqual(service.files.get(user.id), ["logo.png"]);
       service.fail(null);
