@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/session";
 import { authErrorMessage, normaliseEmail, validateEmail } from "@/lib/auth/rules";
-import { validateProfile } from "@/lib/auth/profile";
+import { AVATAR_BUCKET, avatarBytesMatchType, validateAvatar, validateProfile } from "@/lib/auth/profile";
 import { createClient } from "@/lib/supabase/server";
 
 export type SettingsState = { error?: string; notice?: string; avatarUrl?: string };
@@ -12,8 +12,18 @@ export async function saveProfile(_state: SettingsState, formData: FormData): Pr
   const user = await requireUser();
   const fullName = String(formData.get("fullName") ?? "").trim();
   const avatarUrl = String(formData.get("avatarUrl") ?? "").trim();
-  const invalid = validateProfile(fullName, avatarUrl);
+  const uploaded = formData.get("avatar");
+  const file = uploaded instanceof File && uploaded.name ? uploaded : null;
+  const invalid = validateProfile(fullName, file ? "" : avatarUrl);
   if (invalid) return { error: invalid };
+  if (file) {
+    const fileError = validateAvatar(file);
+    if (fileError) return { error: fileError };
+    if (!avatarBytesMatchType(new Uint8Array(await file.arrayBuffer()), file.type)) {
+      return { error: "That file is not a valid PNG or JPEG image." };
+    }
+  }
+
   const supabase = await createClient();
   const { data: current, error: currentError } = await supabase
     .from("profiles")
@@ -25,10 +35,26 @@ export async function saveProfile(_state: SettingsState, formData: FormData): Pr
     return { error: "Could not load your profile. Please try again." };
   }
 
-  const nextPath = avatarUrl === current.avatar_url ? current.avatar_path : null;
+  const newPath = file ? `${user.id}/${crypto.randomUUID()}.${file.type === "image/png" ? "png" : "jpg"}` : null;
+  const nextUrl = newPath ? supabase.storage.from(AVATAR_BUCKET).getPublicUrl(newPath).data.publicUrl : avatarUrl;
+  const urlError = validateProfile(fullName, nextUrl);
+  if (urlError) return { error: "Avatar uploads require an HTTPS storage URL." };
+  if (file && newPath) {
+    const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(newPath, file, {
+      contentType: file.type,
+      cacheControl: "3600",
+      upsert: false,
+    });
+    if (error) {
+      console.error("Could not upload avatar:", error.message);
+      return { error: "Could not upload your avatar. Please try again." };
+    }
+  }
+
+  const nextPath = newPath ?? (nextUrl === current.avatar_url ? current.avatar_path : null);
   const { data: saved, error } = await supabase.rpc("save_own_profile", {
     display_name: fullName,
-    picture_url: avatarUrl || null,
+    picture_url: nextUrl || null,
     picture_path: nextPath,
     expected_url: current.avatar_url,
     expected_path: current.avatar_path,
@@ -38,7 +64,7 @@ export async function saveProfile(_state: SettingsState, formData: FormData): Pr
     return { error: "Could not save your profile. It may have changed elsewhere; refresh and try again." };
   }
   revalidatePath("/", "layout");
-  return { notice: "Profile saved.", avatarUrl };
+  return { notice: "Profile saved.", avatarUrl: nextUrl };
 }
 
 export async function changeEmail(_state: SettingsState, formData: FormData): Promise<SettingsState> {
