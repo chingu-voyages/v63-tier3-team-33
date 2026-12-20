@@ -36,8 +36,8 @@ data is owner-scoped and deleted with its event.
 ## Post-event analysis
 
 Set the server-only `NEXT_GEMINI_API_KEY` environment variable to enable Gemini
-3.8 Flash analysis. When Gemini 3.8 Flash is overloaded, rate limited or
-doesn't answer within 30 seconds, the request is retried once with Gemini 3.5
+3.8 Flash analysis. When Gemini 3.8 Flash is overloaded, rate limited, replies
+with a timeout (HTTP 408) or doesn't answer within 30 seconds, the request is retried once with Gemini 3.5
 Flash, which gets 60 seconds (this also applies to promotional drafts).
 
 On an event's details page, the organizer supplies the actual end time in UTC, the start time's UTC offset, and any available
@@ -52,7 +52,10 @@ performance, strengths, improvements, attendance, demographics, revenue,
 engagement and recommendations; it identifies missing data rather than
 assuming results. Recommendations are grouped into increasing attendance,
 improving revenue and audience targeting, with two to four actions each that
-cite the submitted figures. A group stays empty, with a note asking for the
+cite the submitted figures. Actions that don't quote at least one submitted
+figure (commas and currency symbols are ignored; age-group labels like "18–24"
+don't count) are dropped. If fewer than two remain in a group, no report is
+saved and the organizer is asked to try again. A group stays empty, with a note asking for the
 missing data, when actual attendance, revenue or the age breakdown wasn't
 entered. Reports saved before grouped recommendations still show their single
 recommendations paragraph. The event dashboard displays submitted numbers
