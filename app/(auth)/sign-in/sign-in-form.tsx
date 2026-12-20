@@ -8,7 +8,7 @@ import { MailIcon } from "../_components/icons";
 import { PasswordField } from "../_components/password-field";
 import { AccountTypePicker } from "../sign-up/form-parts";
 
-export function SignInForm() {
+export function SignInForm({ next }: { next?: string }) {
   const [state, formAction, pending] = useActionState<SignInState, FormData>(signIn, {});
   const { errors = {}, values } = state;
 
@@ -16,6 +16,7 @@ export function SignInForm() {
     // `key` remounts the form after each submit so defaultValues pick up the
     // server-echoed values. The password is never echoed back.
     <form key={JSON.stringify(values)} action={formAction} noValidate className="space-y-4">
+      {next && <input type="hidden" name="next" value={next} />}
       <FormAlert>{state.message}</FormAlert>
       {/* Required: signIn rejects a missing type and checks it against the account's real role. */}
       <AccountTypePicker defaultValue={values?.accountType} error={errors.accountType} />

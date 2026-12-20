@@ -12,8 +12,7 @@ description and expected attendance. Dates and times are stored as entered,
 without a time zone. The list treats events dated today or later (using the
 server's UTC date) as upcoming and orders them before past events.
 
-The existing guest dashboard remains unchanged. Registration and check-in
-transactions are not part of this workflow.
+Organizers add attendees manually; guests do not register themselves.
 
 ## Managing attendees
 
@@ -29,6 +28,34 @@ attendees in (or undo it) from the attendee list. The event's details page then
 shows registrations, check-ins and check-in rate for each source. Sources that
 differ only by case or outer spaces are combined, and attendees without a source
 count as "Unknown". Checking someone in or changing a source updates the summary.
+
+## QR tickets and phone check-in
+
+Apply `supabase/migrations/20261220000000_attendee_qr_tickets.sql`. Enter the
+guest's account email as the attendee contact. A guest with that confirmed email
+can view and print their tickets from the dashboard. Matching ignores case and
+surrounding spaces, but requires the complete email. Phone numbers and other
+contact text cannot be matched. Changing the contact or account email changes
+who can see the ticket. A changed attendee contact also invalidates the old QR
+code; treat the printed code as a private bearer ticket.
+
+On the event details page, choose **Scan attendee QR codes**. On a phone, start
+the camera and allow its permission. On a desktop, scan the displayed link
+with a phone, then sign in as the same event owner if prompted. Camera access
+requires HTTPS (or localhost) and a supported browser. The scanner accepts
+only tickets for that owner's event and reports repeat check-ins. Manual
+check-in remains available. A phone cannot reach a desktop's `localhost` URL;
+use an HTTPS address that is reachable from the phone.
+
+Choose **Customize event QR branding** on an event to upload an event logo and
+select event colors. Without an event override, ticket and scanner codes inherit
+the organizer's organization logo and colors. If no logo is saved, the code is
+shown without one and a notice explains why. If the colors are not dark enough
+on white, black is used for reliable scanning. Designs are selected
+from stable random-looking presets, and Symbology verifies each QR before it is
+displayed. A failed logo load or verification is reported instead of printing
+an unverified code. QR generation and camera decoding run in the browser; the
+scanner-link QR contains a public page URL, not a session or credential.
 
 ## Comparing completed events
 

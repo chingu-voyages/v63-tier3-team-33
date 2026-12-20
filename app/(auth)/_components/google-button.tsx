@@ -4,13 +4,14 @@ import { useActionState } from "react";
 import { signInWithGoogle, type GoogleSignInState } from "../google-actions";
 import { FormAlert } from "./form";
 
-export function GoogleButton() {
+export function GoogleButton({ next }: { next?: string }) {
   const [state, action, pending] = useActionState<GoogleSignInState, FormData>(signInWithGoogle, {});
 
   return (
     <div className="space-y-3">
       <FormAlert>{state.error}</FormAlert>
       <form action={action}>
+        {next && <input type="hidden" name="next" value={next} />}
         <button
           type="submit"
           disabled={pending}
