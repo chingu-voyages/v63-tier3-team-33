@@ -103,15 +103,20 @@ describe("readOrganisationForm", () => {
 
 describe("nextOnboardingPath", () => {
   it("starts at Organisation Setup until it's saved, whatever the branding says", () => {
-    assert.equal(nextOnboardingPath({ organisationSaved: false, brandingSaved: false }), "/onboarding/organisation");
-    assert.equal(nextOnboardingPath({ organisationSaved: false, brandingSaved: true }), "/onboarding/organisation");
+    assert.equal(nextOnboardingPath({ organisationSaved: false, brandingSaved: false, eventSettingsSaved: false }), "/onboarding/organisation");
+    assert.equal(nextOnboardingPath({ organisationSaved: false, brandingSaved: true, eventSettingsSaved: true }), "/onboarding/organisation");
   });
 
   it("moves to Brand Customization once the organisation is saved", () => {
-    assert.equal(nextOnboardingPath({ organisationSaved: true, brandingSaved: false }), "/onboarding/brand");
+    assert.equal(nextOnboardingPath({ organisationSaved: true, brandingSaved: false, eventSettingsSaved: false }), "/onboarding/brand");
+    assert.equal(nextOnboardingPath({ organisationSaved: true, brandingSaved: false, eventSettingsSaved: true }), "/onboarding/brand");
   });
 
   it("moves on to Event Settings once branding is saved too", () => {
-    assert.equal(nextOnboardingPath({ organisationSaved: true, brandingSaved: true }), "/onboarding/event-settings");
+    assert.equal(nextOnboardingPath({ organisationSaved: true, brandingSaved: true, eventSettingsSaved: false }), "/onboarding/event-settings");
+  });
+
+  it("sends a manager with saved event settings to the dashboard", () => {
+    assert.equal(nextOnboardingPath({ organisationSaved: true, brandingSaved: true, eventSettingsSaved: true }), "/dashboard");
   });
 });

@@ -28,7 +28,7 @@ export type EventCreationOption = {
 export const eventCreationOptions: EventCreationOption[] = [
   {
     method: "ai",
-    badge: "Popular \u2022 3x faster",
+    badge: "AI assisted",
     badgeIcon: {
       name: "bolt",
       className: "size-3.5 text-yellow-300",
@@ -40,10 +40,10 @@ export const eventCreationOptions: EventCreationOption[] = [
       "Describe your event in plain words. AI builds the draft in seconds.",
     icon: { name: "ai", className: "size-6", strokeWidth: 2.4 },
     features: [
-      "Instant agenda & schedule",
-      "Smart ticket pricing",
-      "Auto-generated promo copy",
-      "Fully customizable",
+      "Suggestions from your brief",
+      "Review each suggestion",
+      "Choose which details to apply",
+      "Edit before saving",
     ],
     button: {
       label: "Continue with AI",

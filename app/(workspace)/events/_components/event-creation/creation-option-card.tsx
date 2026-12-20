@@ -138,7 +138,7 @@ export function CreationOptionCard({
                 strokeColor="#fb923c"
                 strokeWidth={1.1}
               />
-              ~10s
+              AI suggestions
             </span>
           </div>
         </>

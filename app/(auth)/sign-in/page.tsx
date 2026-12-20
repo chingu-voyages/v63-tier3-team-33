@@ -55,10 +55,11 @@ async function SignInOptions({ searchParams }: Pick<PageProps<"/sign-in">, "sear
 }
 
 async function SignInNotices({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
-  const { oauth_error, reset } = await searchParams;
+  const { oauth_error, reset, trial_expired } = await searchParams;
   return (
     <>
       <FormAlert>{oauthErrorMessage(typeof oauth_error === "string" ? oauth_error : undefined)}</FormAlert>
+      {trial_expired === "1" && <FormAlert>Your guest trial has expired. Start a new demo or sign in.</FormAlert>}
       {reset === "1" && (
         <FormAlert tone="success">Your password has been reset. Sign in with your new password.</FormAlert>
       )}

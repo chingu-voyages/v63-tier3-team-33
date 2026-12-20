@@ -91,7 +91,7 @@ app without signing up. The code is in `lib/trial/`.
 
 ```
 Try the demo ──► continueAsGuest()
-   │   already signed in (real account or trial) ──► their own home, no new trial
+   │   already signed in (real account or active trial) ──► their own home, no new trial
    ▼
 delete trials older than 24 hours; if 50 are still active ──► "try again in a few minutes"
    ▼
@@ -107,8 +107,17 @@ In the workspace, a banner offers **Reset sample data** (switches the browser
 to a fresh trial with the original samples and deletes the old one) and **End
 demo** (signs out and deletes the account). Deleting the account removes its organisation, events, reports and
 comparison data (every table cascades), and the code removes any uploaded logo
-first. Trials that aren't ended are deleted 24 hours after they start, the
-next time someone starts a trial (not necessarily immediately at expiration).
+first. A trial expires exactly 24 hours after its Auth account's `created_at`
+timestamp, even if its browser session stays open. Expired users are sent to
+sign-in with an explanation and can start a new demo.
+
+The database function `trial_access_status()` checks that timestamp and the
+server-controlled trial flag using the database clock. `requireUser()` checks
+the status on every protected request and server action. Restrictive RLS
+policies also deny expired sessions direct access to workspace tables and
+authenticated storage operations, without changing existing ownership
+policies. Public logo URLs remain public as before. Apply the trial-expiration
+migration before deploying this code.
 
 **Capacity and deployment.** Apply
 `supabase/migrations/20261222000000_enforce_trial_capacity.sql` before deploying
@@ -140,16 +149,7 @@ Cleanup lists accounts before deleting expired trials and verifies the trial
 flag and expiry again; it removes logo files before the account. Storage or
 Auth failures are logged, and surviving accounts are retried on later trial
 starts. Concurrent cleanup can shift Auth listing pages, so a missed expired
-account is picked up on a subsequent run. There is no
-scheduled cleanup configured in this repository. For prompt removal during
-quiet periods, add a secured scheduled job that invokes the same cleanup
-logic without creating a trial, using the restricted secret key; monitor
-failures and retry. A standalone cleanup entry point is not currently provided.
-Do not expose a public cleanup endpoint.
-
-The capacity trigger counts by age; it does not itself revoke an existing
-trial session at expiration. Deploy the separate server-side trial expiration
-enforcement before relying on 24 hours as an access-control boundary.
+account is picked up on a subsequent run.
 
 To verify that the migration works without Auth table ownership, run
 `supabase/tests/trial_capacity_migration.sql` as a PostgreSQL superuser against
@@ -171,8 +171,20 @@ point it at a shared database.
   used for this.)
 - Reset and End demo check that the account really is a trial before changing
   anything, so they can never touch a real account.
+- Cleanup lists all account pages before deleting trials and rechecks the trial
+  flag and expiration before touching their logos or account. If listing or removing logos
+  fails, it keeps the account so cleanup can retry; already removed files do not
+  prevent a retry. Expired trials do not count against active trial capacity.
 - There's no AI generation limit for trials. They share the app's Gemini free
   tier.
+
+**Cleanup scheduling.** New trials still trigger cleanup, but idle deployments
+will retain expired data until another trial starts. No scheduler is configured
+in this repository. For prompt removal, run `cleanUpExpiredTrials` from
+`lib/trial/cleanup.ts` on a managed schedule (for example, hourly) in a trusted
+server-side job using the existing restricted Supabase secret key. Keep the job
+private, monitor failures, and retry them; do not expose the secret or an
+unauthenticated cleanup endpoint. This job is not required for access expiration.
 
 **Secret key.** Creating, signing in and deleting accounts needs the Supabase
 **secret key** (`sb_secret_…`, Project Settings > API Keys). Put it in `.env`

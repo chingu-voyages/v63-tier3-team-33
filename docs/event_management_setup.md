@@ -14,6 +14,21 @@ server's UTC date) as upcoming and orders them before past events.
 
 Organizers add attendees manually; guests do not register themselves.
 
+## AI event suggestions
+
+Set the server-only `NEXT_GEMINI_API_KEY` to enable suggestions on the create
+event form. After agreeing to share a brief with Google Gemini, organizers can
+review and apply suggestions one field at a time; existing values are only
+replaced when the corresponding suggestion is selected. Verify all suggestions,
+including dates and locations, before saving. Only the brief is sent to Gemini,
+not the other form fields. Do not include sensitive, personal or confidential
+information. The Google data-use and regional restrictions described below
+also apply.
+
+Successful responses for the same brief are cached in memory on the current
+page, up to 20 briefs. Failures are not cached; leaving or reloading the page
+clears the cache. Suggestions and briefs are not saved as events automatically.
+
 The dashboard and Events page also total registrations and check-ins, so both
 need the attendee migrations described below. An event without an attendee list
 uses the totals entered for comparison instead.

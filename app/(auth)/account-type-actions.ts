@@ -8,6 +8,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { requireTrialAccess } from "@/lib/auth/session";
 import { AUTH_MESSAGES, isRole } from "@/lib/auth/rules";
 import { safeNextPath, validateGoogleAccountChoice } from "@/lib/auth/oauth";
 import { homePathWithProgress } from "@/lib/onboarding/progress";
@@ -21,6 +22,7 @@ export async function chooseAccountType(
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/sign-in");
+  await requireTrialAccess(supabase);
 
   const { data: current, error: currentError } = await supabase
     .from("profiles")

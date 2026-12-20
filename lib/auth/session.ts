@@ -1,11 +1,11 @@
 import "server-only";
-import type { User } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { homePathFor, isRole, isSelfServiceRole, type Role } from "./rules";
 import { isDemoVisitor } from "./signin";
-import { isTrialClaims } from "@/lib/trial/rules";
+import { readTrialAccess } from "@/lib/trial/access";
 
 type ProfileRow = { full_name: string; role: string; role_chosen: boolean };
 
@@ -16,6 +16,13 @@ export type CurrentUser = {
   /** A guest trial account (see lib/trial). */
   isTrial: boolean;
 };
+
+export async function requireTrialAccess(supabase: SupabaseClient): Promise<"active" | "regular"> {
+  const status = await readTrialAccess(supabase);
+  if (status === "expired") redirect("/sign-in?trial_expired=1");
+  if (status === "missing") redirect("/sign-in");
+  return status;
+}
 
 /**
  * Picks the landing page right after sign-in/verification, using the metadata
@@ -62,6 +69,8 @@ export async function requireUser(...allowed: Role[]): Promise<CurrentUser> {
   // net in case anonymous sign-ins are ever switched on.)
   if (isDemoVisitor(data.claims)) redirect("/sign-in");
 
+  const trialAccess = await requireTrialAccess(supabase);
+
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, role, role_chosen")
@@ -79,6 +88,6 @@ export async function requireUser(...allowed: Role[]): Promise<CurrentUser> {
     redirect(homePathFor(role));
   }
 
-  return { id: userId, fullName: profile.full_name, role, isTrial: isTrialClaims(data.claims) };
+  return { id: userId, fullName: profile.full_name, role, isTrial: trialAccess === "active" };
 }
 

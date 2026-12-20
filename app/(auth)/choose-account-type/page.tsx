@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { requireTrialAccess } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/oauth";
 import { isRole } from "@/lib/auth/rules";
 import { homePathWithProgress } from "@/lib/onboarding/progress";
@@ -35,6 +36,7 @@ async function Content({ searchParams }: Pick<PageProps<"/choose-account-type">,
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/sign-in");
+  await requireTrialAccess(supabase);
 
   const { data: profile, error } = await supabase
     .from("profiles")
