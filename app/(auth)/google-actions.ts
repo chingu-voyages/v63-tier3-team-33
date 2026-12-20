@@ -9,7 +9,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { OAUTH_ERRORS, OAUTH_PROVIDER, safeNextPath } from "@/lib/auth/oauth";
+import { OAUTH_ERRORS, OAUTH_PROVIDER, oauthCallbackOrigin, safeNextPath } from "@/lib/auth/oauth";
 
 /**
  * Where Google should send the user back to. Built from the configured site
@@ -17,14 +17,15 @@ import { OAUTH_ERRORS, OAUTH_PROVIDER, safeNextPath } from "@/lib/auth/oauth";
  * `next` is validated so it can only ever be a path on this site.
  */
 async function callbackUrl(next: string | null): Promise<string> {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL;
-  let origin = configured?.replace(/\/$/, "");
-  if (!origin) {
-    const h = await headers();
-    const host = h.get("x-forwarded-host") ?? h.get("host");
-    const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
-    origin = `${proto}://${host}`;
-  }
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
+  const requestOrigin = host ? `${proto}://${host}` : undefined;
+  const origin = oauthCallbackOrigin(
+    process.env.NEXT_PUBLIC_SITE_URL,
+    requestOrigin,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL,
+  );
   const target = safeNextPath(next, "");
   return `${origin}/auth/callback${target ? `?next=${encodeURIComponent(target)}` : ""}`;
 }
