@@ -22,6 +22,14 @@ details page, add attendees, edit them in place, and search by name or
 registration ID. The database generates each registration ID, and it never
 changes. Attendees are owner-scoped and deleted with their event.
 
+## Turnout by source
+
+Apply `supabase/migrations/20261219010000_attendee_check_ins.sql`. Check
+attendees in (or undo it) from the attendee list. The event's details page then
+shows registrations, check-ins and check-in rate for each source. Sources that
+differ only by case or outer spaces are combined, and attendees without a source
+count as "Unknown". Checking someone in or changing a source updates the summary.
+
 ## Comparing completed events
 
 Apply `supabase/migrations/20261215000000_event_comparison_data.sql`. On an
