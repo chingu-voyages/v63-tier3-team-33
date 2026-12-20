@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { createPromotion } from "./drafts.ts";
+import { createPromotion, revisePromotion, type PromotionDraft } from "./drafts.ts";
 
 const event = { name: "Synthetic Summit", event_date: "2027-04-12", event_time: "09:00:00", location: "Example Hall" };
 const copy = { subject: "Join our gathering", email: "Join us to exchange ideas.", social: "Come share ideas with us!" };
@@ -164,6 +164,39 @@ describe("promotional drafts", () => {
     assert.deepEqual(await createPromotion(brief(), event, "key", async () => new Response(null, { status: 429 })),
       { ok: false, reason: "rate-limit" });
     assert.deepEqual(await createPromotion(brief(), event, "key", async () => new Response("bad json")),
+      { ok: false, reason: "empty" });
+  });
+});
+
+describe("draft revisions", () => {
+  const facts = "Event: Synthetic Summit\nTime: 09:00\nRegister: https://example.com/register";
+  const draft: PromotionDraft = { subject: "Hello", email: `My edited invitation.\n\n${facts}`, social: `Join in!\n\n${facts}`, facts, warnings: [] };
+
+  it("sends edited copy and the instruction, and keeps confirmed details verbatim", async () => {
+    const result = await revisePromotion(draft, " Make it shorter ", "key", async (_url, options) => {
+      const prompt = JSON.parse(String(options?.body)).contents[0].parts[0].text;
+      assert.deepEqual(JSON.parse(prompt.split("\n").at(-1)),
+        { instruction: "Make it shorter", subject: "Hello", email: "My edited invitation.", social: "Join in!" });
+      return response(copy);
+    });
+    assert.ok(result.ok);
+    assert.equal(result.draft.email, `${copy.email}\n\n${facts}`);
+    assert.equal(result.draft.social, `${copy.social}\n\n${facts}`);
+  });
+
+  it("respects removed detail lines and cleared sections", async () => {
+    const edited = { ...draft, email: "Hi\n\nTime: 09:00", social: "" };
+    const result = await revisePromotion(edited, "Friendlier", "key", async () => response({ ...copy, social: "" }));
+    assert.ok(result.ok);
+    assert.equal(result.draft.email, `${copy.email}\n\nTime: 09:00`);
+    assert.equal(result.draft.social, "");
+  });
+
+  it("rejects invalid requests and incomplete revisions", async () => {
+    for (const instruction of [" ", "x".repeat(301)]) {
+      assert.deepEqual(await revisePromotion(draft, instruction, "key"), { ok: false, reason: "invalid" });
+    }
+    assert.deepEqual(await revisePromotion(draft, "Shorter", "key", async () => response({ ...copy, email: "" })),
       { ok: false, reason: "empty" });
   });
 });

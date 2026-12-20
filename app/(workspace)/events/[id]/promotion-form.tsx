@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { FieldError, FormAlert } from "@/app/(auth)/_components/form";
 import { controlClass, Label } from "@/app/onboarding/_components/form-controls";
 import { generatePromotion, type PromotionState } from "./promotion-action";
+import { PromotionEditor } from "./promotion-editor";
 
 const fields = [
   { name: "audience", label: "Target audience", placeholder: "e.g. Local creative professionals" },
@@ -16,7 +17,13 @@ const fields = [
 
 export function PromotionForm({ eventId }: { eventId: string }) {
   const [values, setValues] = useState({ audience: "", purpose: "", tone: "", callToAction: "", registrationLink: "", consent: false });
-  const [state, action, pending] = useActionState<PromotionState, FormData>(generatePromotion.bind(null, eventId), {});
+  const [state, action, pending] = useActionState(async (previous: PromotionState & { version?: number }, form: FormData) => {
+    if (previous.draft && !window.confirm("Replace your current drafts and any edits?")) return previous;
+    const result = await generatePromotion(eventId, previous, form);
+    // A new version resets the editor; otherwise the organizer's edits stay.
+    if (result.draft && !result.stale) return { ...result, version: Date.now() };
+    return { ...result, draft: previous.draft, version: previous.version, stale: !!(previous.draft || result.stale) };
+  }, {});
   return (
     <section className="space-y-5 rounded-2xl border border-line-strong bg-white p-5 shadow-sm sm:p-8">
       <div>
@@ -65,21 +72,7 @@ export function PromotionForm({ eventId }: { eventId: string }) {
           {state.stale ? "Showing the previous response; your latest request did not generate new copy." :
             "This response uses the last submitted brief. Changes above require a new generation."}
         </p>}
-        {state.draft && <div role="alert" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-semibold">Review before sharing</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5">{state.draft.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
-        </div>}
-        {state.draft && <div className="grid gap-4 lg:grid-cols-2">
-          <article className="space-y-3 rounded-xl border border-brand-200 bg-brand-50 p-5">
-            <h3 className="font-bold text-primary">Email invitation</h3>
-            <div><p className="text-xs font-semibold uppercase text-brand-700">Subject</p><p className="mt-1 text-sm text-primary">{state.draft.subject || "Not generated."}</p></div>
-            <div><p className="text-xs font-semibold uppercase text-brand-700">Email body</p><p className="mt-1 whitespace-pre-wrap break-words text-sm text-primary">{state.draft.email || "Not generated."}</p></div>
-          </article>
-          <article className="space-y-3 rounded-xl border border-brand-200 bg-brand-50 p-5">
-            <h3 className="font-bold text-primary">Social media post</h3>
-            <p className="whitespace-pre-wrap break-words text-sm text-primary">{state.draft.social || "Not generated."}</p>
-          </article>
-        </div>}
+        {state.draft && <PromotionEditor key={state.version} initial={state.draft} generating={pending} />}
         {state.rawText && <section className="mt-4 space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-5">
           <h3 className="font-bold text-primary">Returned AI text (not ready to share)</h3>
           <p className="whitespace-pre-wrap break-words text-sm text-primary">{state.rawText}</p>

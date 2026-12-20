@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { homePathFor, isRole, isSelfServiceRole, type Role } from "./rules";
 import { isDemoVisitor } from "./signin";
+import { isTrialClaims } from "@/lib/trial/rules";
 
 type ProfileRow = { full_name: string; role: string; role_chosen: boolean };
 
@@ -12,6 +13,8 @@ export type CurrentUser = {
   id: string;
   fullName: string;
   role: Role;
+  /** A guest trial account (see lib/trial). */
+  isTrial: boolean;
 };
 
 /**
@@ -54,9 +57,9 @@ export async function requireUser(...allowed: Role[]): Promise<CurrentUser> {
   const userId = data?.claims.sub;
   if (!userId) redirect("/sign-in");
 
-  // Never let an anonymous Supabase session act as an account. (Guest access
-  // is the public /demo, which has no session; see lib/auth/signin.ts. This is
-  // the safety net in case anonymous sign-ins are ever switched on.)
+  // Never let an anonymous Supabase session act as an account. (Guest trials
+  // are real accounts created by the server; see lib/trial. This is the safety
+  // net in case anonymous sign-ins are ever switched on.)
   if (isDemoVisitor(data.claims)) redirect("/sign-in");
 
   const { data: profile } = await supabase
@@ -76,6 +79,6 @@ export async function requireUser(...allowed: Role[]): Promise<CurrentUser> {
     redirect(homePathFor(role));
   }
 
-  return { id: userId, fullName: profile.full_name, role };
+  return { id: userId, fullName: profile.full_name, role, isTrial: isTrialClaims(data.claims) };
 }
 

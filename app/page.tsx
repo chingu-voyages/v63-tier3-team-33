@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GuestButton } from "./(auth)/_components/guest-button";
 
 export default function Home() {
   return (
@@ -18,7 +19,9 @@ export default function Home() {
         >
           Sign in
         </Link>
+        <GuestButton className="rounded-lg border border-brand-200 bg-white px-6 py-3 text-brand-700 hover:bg-brand-100" />
       </div>
+      <p className="max-w-sm text-sm text-zinc-500">Not ready to sign up? Try the demo with sample events.</p>
     </main>
   );
 }

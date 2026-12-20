@@ -15,6 +15,21 @@ server's UTC date) as upcoming and orders them before past events.
 The existing guest dashboard remains unchanged. Registration and check-in
 transactions are not part of this workflow.
 
+## Managing attendees
+
+Apply `supabase/migrations/20261219000000_create_attendees.sql`. On an event's
+details page, add attendees, edit them in place, and search by name or
+registration ID. The database generates each registration ID, and it never
+changes. Attendees are owner-scoped and deleted with their event.
+
+## Turnout by source
+
+Apply `supabase/migrations/20261219010000_attendee_check_ins.sql`. Check
+attendees in (or undo it) from the attendee list. The event's details page then
+shows registrations, check-ins and check-in rate for each source. Sources that
+differ only by case or outer spaces are combined, and attendees without a source
+count as "Unknown". Checking someone in or changing a source updates the summary.
+
 ## Comparing completed events
 
 Apply `supabase/migrations/20261215000000_event_comparison_data.sql`. On an
@@ -36,8 +51,11 @@ data is owner-scoped and deleted with its event.
 ## Post-event analysis
 
 Set the server-only `NEXT_GEMINI_API_KEY` environment variable to enable Gemini
-3.8 Flash analysis. On an event's details page, the organizer supplies the
-actual end time in UTC, the start time's UTC offset, and any available
+3.8 Flash analysis. When Gemini 3.8 Flash is overloaded, rate limited, replies
+with a timeout (HTTP 408) or doesn't answer within 30 seconds, the request is retried once with Gemini 3.5
+Flash, which gets 60 seconds (this also applies to promotional drafts).
+
+On an event's details page, the organizer supplies the actual end time in UTC, the start time's UTC offset, and any available
 aggregate metrics. The app checks that the end is after the start and not in
 the future; the organizer is responsible for providing the actual end time
 and the correct offset, including daylight saving time. Existing event start
@@ -47,8 +65,16 @@ The optional engagement count is the number of distinct attendees who
 participated in at least one event activity. The analysis covers overall
 performance, strengths, improvements, attendance, demographics, revenue,
 engagement and recommendations; it identifies missing data rather than
-assuming results. The event dashboard displays submitted numbers separately
-from AI insights. The latest report and its submitted metrics are saved together
+assuming results. Recommendations are grouped into increasing attendance,
+improving revenue and audience targeting, with two to four actions each that
+cite the submitted figures. Actions that don't quote at least one submitted
+figure (commas and currency symbols are ignored; age-group labels like "18–24"
+don't count) are dropped. If fewer than two remain in a group, no report is
+saved and the organizer is asked to try again. A group stays empty, with a note asking for the
+missing data, when actual attendance, revenue or the age breakdown wasn't
+entered. Reports saved before grouped recommendations still show their single
+recommendations paragraph. The event dashboard displays submitted numbers
+separately from AI insights. The latest report and its submitted metrics are saved together
 and can be reviewed later; generating another report replaces both. Deleting
 the event deletes its report. Database row-level security restricts report
 access to the event's authorized owner.
@@ -93,7 +119,13 @@ rather than discarded. These checks cannot identify every invented claim; always
 review the copy. A warning appears if the complete social caption exceeds 280
 characters; platform-specific limits may differ.
 
-The brief is sent to Google Gemini using `NEXT_GEMINI_API_KEY`. The saved event
+Organizers can edit the subject, email body and social caption, copy each one,
+or ask for a revision such as "make it shorter". A revision sends the current
+copy and the request to Gemini. Confirmed event detail lines that have not been
+edited are held back and restored word for word; edited lines are sent as part
+of the copy. A failed request leaves the current edits in place.
+
+When generating drafts, the brief is sent to Google Gemini using `NEXT_GEMINI_API_KEY`. The saved event
 details and registration link are not sent, unless included in the brief.
 Organizers must have permission to share the brief and should not submit
 sensitive, personal or confidential information. The Google data-use and

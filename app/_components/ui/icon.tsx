@@ -13,7 +13,10 @@ export type IconName =
   | "bolt"
   | "edit"
   | "check"
-  | "arrow-right";
+  | "arrow-right"
+  | "search"
+  | "users"
+  | "chart";
 
 const iconPaths: Record<IconName, ReactNode> = {
   home: (
@@ -28,6 +31,9 @@ const iconPaths: Record<IconName, ReactNode> = {
       <path d="M16 3v4M8 3v4M3 10h18" />
     </>
   ),
+  search: <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM16 16l5 5" />,
+  users: <path d="M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM2 20a7 7 0 0 1 14 0M16 4.5a4 4 0 0 1 0 7M18.5 14.5A7 7 0 0 1 22 20" />,
+  chart: <path d="M4 21V11h4v10M10 21V3h4v18M16 21v-7h4v7M2 21h20" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   plus: <path d="M12 5v14M5 12h14" />,
