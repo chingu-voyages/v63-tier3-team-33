@@ -78,6 +78,18 @@ where id = (select id from auth.users where email = 'person@example.com');
 
 The new role takes effect on that user's next page load.
 
+### Managing accounts as an admin
+
+Admins configured with `public.profiles.role = 'admin'` can open
+`/admin/accounts`. The page uses the server-only `SUPABASE_SECRET_KEY` to:
+
+- ban or restore accounts through Supabase Auth;
+- mark profiles disabled or active for immediate RLS enforcement;
+- delete an account and its avatar and organization-logo uploads after confirmation.
+
+An admin cannot ban or delete the account they are currently using. Account
+deletion is destructive and should be confirmed by entering `DELETE`.
+
 | File | Purpose |
 | --- | --- |
 | `lib/auth/rules.ts` | Pure validation, error messages and routing rules (unit tested) |
