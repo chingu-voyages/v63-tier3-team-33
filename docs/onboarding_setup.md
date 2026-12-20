@@ -22,7 +22,7 @@ organisation and branding migration creates:
   allowed types and its upload policies.
 
 The event-settings migration,
-`supabase/migrations/20261220000000_organisation_event_settings.sql`, adds
+`supabase/migrations/20261220010000_organisation_event_settings.sql`, adds
 settings and a completion marker to each organisation without changing its
 existing ownership policies. No dashboard settings are needed.
 
@@ -68,6 +68,22 @@ still resume at the appropriate earlier step.
   sanitiser, so keep logos rendered as `<img>` only.
 - Logos are public, because public event pages will show them. Only the owner
   can upload or delete their own logo.
+
+## Migration workflow
+
+- Every file in `supabase/migrations/` must have a unique 14-digit numeric
+  prefix. New schema changes are new migrations with a new version.
+- Existing migration files should not be renamed after the SQL has been applied
+  through Supabase CLI migration history.
+- For this project, the shared database's existing migrations were originally
+  applied manually in the Supabase SQL Editor. Renamed local repository files
+  are for fresh CLI-created databases and must not be sent to the shared
+  database as a second application of the same SQL.
+- Test the sequence locally with `supabase db reset`, then run the relevant
+  files in `supabase/tests/` with `psql -v ON_ERROR_STOP=1`.
+- Apply new migrations to the shared project through the project's established
+  manual SQL Editor process; this repository does not configure automated remote
+  migration deployment or `supabase db push`.
 
 ## Known gaps
 

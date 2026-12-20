@@ -11,7 +11,7 @@ values ('a1000000-0000-0000-0000-000000000001', 'Legacy', 'other', 'Preserve me'
 insert into public.organisations (owner_id, name, type, about)
 values ('a1000000-0000-0000-0000-000000000002', 'Incomplete', 'other', '');
 
-\ir ../migrations/20261220000000_organisation_event_settings.sql
+\ir ../migrations/20261220010000_organisation_event_settings.sql
 
 do $$
 begin
