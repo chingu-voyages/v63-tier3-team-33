@@ -49,7 +49,7 @@ function session(status: "active" | "expired" | "regular" | "error") {
 
 function validForm(): FormData {
   const form = new FormData();
-  for (const [name, value] of Object.entries({ name: "Event", date: "2027-01-01", time: "12:00", location: "Here" })) {
+  for (const [name, value] of Object.entries({ name: "Event", date: "2027-01-01", time: "12:00", location: "Here", category: "other" })) {
     form.set(name, value);
   }
   return form;
