@@ -4,6 +4,7 @@ import { SiteFooter } from "@/app/_components/site-shell";
 import { SignOutButton } from "@/app/_components/sign-out-button";
 import { TrialBanner } from "@/app/_components/trial-banner";
 import { Skeleton } from "@/app/_components/ui/skeleton";
+import { requireUser } from "@/lib/auth/session";
 
 function SidebarFallback() {
   return (
@@ -16,11 +17,16 @@ function SidebarFallback() {
   );
 }
 
+async function WorkspaceSidebar() {
+  const user = await requireUser();
+  return <Sidebar role={user.role} signOutControl={<SignOutButton />} />;
+}
+
 export default function WorkspaceLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-screen flex-1 flex-col md:flex-row">
       <Suspense fallback={<SidebarFallback />}>
-        <Sidebar signOutControl={<SignOutButton />} />
+        <WorkspaceSidebar />
       </Suspense>
       <div className="flex min-w-0 flex-1 flex-col">
         <Suspense fallback={null}>

@@ -9,17 +9,19 @@ import { SidebarNavigation } from "./sidebar-navigation";
 function SidebarContents({
   onNavigate,
   signOutControl,
+  role,
   showLogo = true,
 }: {
   onNavigate?: () => void;
   signOutControl: ReactNode;
+  role: "admin" | "manager" | "guest";
   showLogo?: boolean;
 }) {
   return (
     <>
       {showLogo && <header><SidebarLogo onClick={onNavigate} /></header>}
 
-      <SidebarNavigation onNavigate={onNavigate} />
+      <SidebarNavigation onNavigate={onNavigate} role={role} />
 
       <div className="mt-auto border-t border-sidebar-stroke pt-4 [&_button]:text-white/75 [&_button]:hover:text-white">
         {signOutControl}
@@ -28,7 +30,7 @@ function SidebarContents({
   );
 }
 
-export function Sidebar({ signOutControl }: { signOutControl: ReactNode }) {
+export function Sidebar({ signOutControl, role }: { signOutControl: ReactNode; role: "admin" | "manager" | "guest" }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -55,7 +57,7 @@ export function Sidebar({ signOutControl }: { signOutControl: ReactNode }) {
       </header>
 
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-stroke bg-sidebar px-5 py-6 md:flex">
-        <SidebarContents signOutControl={signOutControl} />
+        <SidebarContents role={role} signOutControl={signOutControl} />
       </aside>
 
       <div
@@ -93,6 +95,7 @@ export function Sidebar({ signOutControl }: { signOutControl: ReactNode }) {
           </div>
           <SidebarContents
             onNavigate={closeMobileMenu}
+            role={role}
             signOutControl={signOutControl}
             showLogo={false}
           />
