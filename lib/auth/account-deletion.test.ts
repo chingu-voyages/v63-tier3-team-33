@@ -37,4 +37,27 @@ describe("deleteAccountData", () => {
     assert.deepEqual(removed, [100, 1]);
   });
 
+  it("does not delete the account when listing or cleanup fails", async () => {
+    let deleted = false;
+    const store: AccountDeletionStore = {
+      async list() { return null; },
+      async remove() { return false; },
+      async deleteUser() { deleted = true; return true; },
+    };
+    assert.deepEqual(await deleteAccountData(store, "owner"), { ok: false, reason: "list" });
+    store.list = async () => [{ id: null, name: "nested" }];
+    assert.deepEqual(await deleteAccountData(store, "owner"), { ok: false, reason: "folder" });
+    store.list = async () => [{ id: "1", name: "image.png" }];
+    assert.deepEqual(await deleteAccountData(store, "owner"), { ok: false, reason: "cleanup" });
+    assert.equal(deleted, false);
+  });
+
+  it("reports an account deletion failure after cleanup", async () => {
+    const store: AccountDeletionStore = {
+      async list() { return []; },
+      async remove() { return true; },
+      async deleteUser() { return false; },
+    };
+    assert.deepEqual(await deleteAccountData(store, "owner"), { ok: false, reason: "delete" });
+  });
 });
