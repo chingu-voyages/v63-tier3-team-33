@@ -6,16 +6,17 @@ export const ONBOARDING_STEPS = [
 
 export type OnboardingStepKey = (typeof ONBOARDING_STEPS)[number]["key"];
 
-export type OnboardingProgress = { organisationSaved: boolean; brandingSaved: boolean };
+export type OnboardingProgress = { organisationSaved: boolean; brandingSaved: boolean; eventSettingsSaved: boolean };
 
 /**
  * The first onboarding step that isn't finished yet, as a path. Once Organisation
- * Setup and Brand Customization are both saved, that's Event Settings.
+ * Setup, Brand Customization and Event Settings are saved, go to the dashboard.
  */
 export function nextOnboardingPath(progress: OnboardingProgress): string {
   if (!progress.organisationSaved) return ONBOARDING_STEPS[0].path;
   if (!progress.brandingSaved) return ONBOARDING_STEPS[1].path;
-  return ONBOARDING_STEPS[2].path;
+  if (!progress.eventSettingsSaved) return ONBOARDING_STEPS[2].path;
+  return "/dashboard";
 }
 
 export const ORGANISATION_TYPES = [

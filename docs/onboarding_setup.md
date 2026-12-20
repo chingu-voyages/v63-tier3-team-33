@@ -1,29 +1,33 @@
-# Onboarding setup: organisation and branding
+# Onboarding setup: organisation, branding and event settings
 
-Organizers complete two onboarding steps before event settings:
+Organizers complete three onboarding steps:
 
 1. **Organisation Setup** (`/onboarding/organisation`) saves the organisation's
    name, type, website and about text.
 2. **Brand Customization** (`/onboarding/brand`) saves the brand name, the two
    brand colours, the font and an optional logo.
+3. **Event Settings** (`/onboarding/event-settings`) saves event preferences,
+   notification choices, registration mode, check-in and source tracking.
 
-Both steps are saved to the shared Supabase project, using the Organizer's own
+All steps are saved to the shared Supabase project, using the Organizer's own
 session, so row-level security decides who can read or change what.
 
 ## One-time project setup
 
-Run the migration once in the shared project: SQL Editor → paste
-`supabase/migrations/20261202000000_organisations_and_branding.sql` → Run (or
-`supabase db push` if you use the CLI). It creates:
+Apply the migrations in order (`supabase db push` if you use the CLI). The
+organisation and branding migration creates:
 
 - the `public.organisations` table (one row per Organizer) and its policies;
 - the public `organisation-logos` storage bucket, with its 2MB limit, its three
   allowed types and its upload policies.
 
-No dashboard settings are needed.
+The event-settings migration,
+`supabase/migrations/20261220000000_organisation_event_settings.sql`, adds
+settings and a completion marker to each organisation without changing its
+existing ownership policies. No dashboard settings are needed.
 
-**Run it before deploying this code.** Until the table exists, Organizer sign-in
-and the onboarding pages fail with an error, because both read the table.
+**Apply the migrations before deploying this code.** Until the new columns
+exist, Organizer sign-in and the onboarding pages fail with an error.
 
 ## How it works
 
@@ -31,6 +35,7 @@ and the onboarding pages fail with an error, because both read the table.
 | --- | --- |
 | Organisation Setup done | An `organisations` row exists for the Organizer |
 | Brand Customization done | `organisations.branding_saved_at` is set |
+| Event Settings | `organisations.event_settings`, with completion in `event_settings_completed_at` |
 | Logo | `organisation-logos/<owner id>/<random>.<png\|jpg\|svg>`, and `organisations.logo_path` |
 | Reads and writes | `lib/onboarding/data.ts`, run as the signed-in user |
 | Save order and logo cleanup | `lib/onboarding/branding-save.ts` (unit tested), using the store in `data.ts` |
@@ -42,7 +47,15 @@ only after the row points at the new one.
 
 When an Organizer signs in (password or Google), they land on
 their next unfinished step. Finished steps aren't repeated. Other roles still go
-to their own home page.
+to their own home page. A returning Organizer can revisit Event Settings to
+update the saved values. A failed save keeps the entered values and shows an error.
+
+The old Step 3 never saved settings or recorded completion, so the migration
+cannot distinguish an Organizer who completed it from one who stopped after
+branding. To avoid repeating onboarding for existing users, it marks all
+previously branded organisations complete. Their settings remain empty until
+saved, and the form uses its existing defaults. Organisations without branding
+still resume at the appropriate earlier step.
 
 ## Logo rules
 
@@ -62,7 +75,3 @@ to their own home page.
   owner and admins read `organisations`. The event pages ticket will need a public read path
   limited to the brand columns (for example a view or a security definer
   function).
-- Event Settings (Step 3) doesn't exist yet, so after Step 2 the next step
-  resolves to `/onboarding/event-settings`, which returns 404 until that ticket
-  lands. When it does, it should add its own completion marker to
-  `nextOnboardingPath`.

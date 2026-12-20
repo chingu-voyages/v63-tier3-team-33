@@ -60,6 +60,7 @@ describe("trial sample data", () => {
     assert.match(seed.organisation.primary_color, /^#[0-9A-F]{6}$/);
     assert.match(seed.organisation.secondary_color, /^#[0-9A-F]{6}$/);
     assert.ok(seed.organisation.branding_saved_at);
+    assert.ok(seed.organisation.event_settings_completed_at);
   });
 
   it("contains nothing that looks like a real person's contact details", () => {
