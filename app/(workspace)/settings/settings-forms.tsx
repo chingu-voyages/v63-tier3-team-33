@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { changeEmail, saveProfile } from "./actions";
+import { changeEmail, saveProfile, type SettingsState } from "./actions";
 
 const inputClass = "mt-2 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-primary focus:outline-2 focus:outline-brand-600";
 const buttonClass = "rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60";
@@ -15,7 +15,11 @@ export function SettingsForms({ fullName, avatarUrl, email }: { fullName: string
   const [name, setName] = useState(fullName);
   const [avatar, setAvatar] = useState(avatarUrl ?? "");
   const [newEmail, setNewEmail] = useState(email);
-  const [profile, profileAction, profilePending] = useActionState(saveProfile, {});
+  const [profile, profileAction, profilePending] = useActionState(async (previous: SettingsState, formData: FormData) => {
+    const result = await saveProfile(previous, formData);
+    if (result.avatarUrl !== undefined) setAvatar(result.avatarUrl);
+    return result;
+  }, {});
   const [emailState, emailAction, emailPending] = useActionState(changeEmail, {});
 
   return (
@@ -29,7 +33,10 @@ export function SettingsForms({ fullName, avatarUrl, email }: { fullName: string
           <label className="block text-sm font-medium text-primary">Avatar URL
             <input className={inputClass} name="avatarUrl" type="url" value={avatar} onChange={(event) => setAvatar(event.target.value)} maxLength={2048} placeholder="https://example.com/avatar.png" />
           </label>
-          <p className="text-sm text-slate-600">Use an HTTPS image URL, or leave this blank to show your initials.</p>
+          <label className="block text-sm font-medium text-primary">Upload avatar
+            <input className={inputClass} name="avatar" type="file" accept="image/png,image/jpeg" />
+          </label>
+          <p className="text-sm text-slate-600">Upload a PNG or JPEG up to 2MB, or use an HTTPS image URL. Leave both blank to show your initials.</p>
           <Feedback {...profile} />
           <button className={buttonClass} disabled={profilePending}>{profilePending ? "Saving…" : "Save profile"}</button>
         </form>
