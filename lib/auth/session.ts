@@ -7,11 +7,12 @@ import { homePathFor, isRole, isSelfServiceRole, type Role } from "./rules";
 import { isDemoVisitor } from "./signin";
 import { isTrialClaims } from "@/lib/trial/rules";
 
-type ProfileRow = { full_name: string; role: string; role_chosen: boolean };
+type ProfileRow = { full_name: string; avatar_url: string | null; role: string; role_chosen: boolean };
 
 export type CurrentUser = {
   id: string;
   fullName: string;
+  avatarUrl: string | null;
   role: Role;
   /** A guest trial account (see lib/trial). */
   isTrial: boolean;
@@ -33,8 +34,8 @@ export function landingPathFor(user: User): string {
 }
 
 /**
- * The real permission check. Roles come from `public.profiles`, which only
- * admins can modify (enforced by RLS; see supabase/migrations).
+ * The real permission check. Roles come from `public.profiles`; only admins
+ * can modify roles (enforced by RLS and the profile update function).
  *
  * Use at the top of every protected Server Component or Server Action:
  *   requireUser()                    -> any signed-in, verified user
@@ -64,7 +65,7 @@ export async function requireUser(...allowed: Role[]): Promise<CurrentUser> {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role, role_chosen")
+    .select("full_name, avatar_url, role, role_chosen")
     .eq("id", userId)
     .maybeSingle<ProfileRow>();
   const role = profile?.role;
@@ -78,7 +79,6 @@ export async function requireUser(...allowed: Role[]): Promise<CurrentUser> {
   if (allowed.length > 0 && !allowed.includes(role)) {
     redirect(homePathFor(role));
   }
-
-  return { id: userId, fullName: profile.full_name, role, isTrial: isTrialClaims(data.claims) };
+ return { id: userId, fullName: profile.full_name, avatarUrl: profile.avatar_url, role, isTrial: isTrialClaims(data.claims) };
 }
 

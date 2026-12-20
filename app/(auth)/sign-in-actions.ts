@@ -18,6 +18,7 @@ import {
   type SignInErrors,
 } from "@/lib/auth/signin";
 import { homePathWithProgress } from "@/lib/onboarding/progress";
+import { reactivateAccount } from "@/lib/auth/reactivation";
 import { startTrial } from "@/lib/trial/accounts";
 
 export type SignInState = {
@@ -54,6 +55,10 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   // form can't be used to find out which emails are registered.
   if (error || !data.user) {
     return { message: error ? authErrorMessage(error) : AUTH_MESSAGES.generic, values };
+  }
+  if (!(await reactivateAccount(supabase))) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { message: AUTH_MESSAGES.generic, values };
   }
 
   // The password is correct from here on. Read the real role from `profiles`
