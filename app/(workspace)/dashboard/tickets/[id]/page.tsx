@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { BrandedQr } from "@/app/_components/branded-qr";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
+import { TicketSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 import { requireUser } from "@/lib/auth/session";
 import { listGuestTickets } from "@/lib/qr/data";
 import { ticketPayload } from "@/lib/qr/rules";
@@ -10,7 +11,7 @@ import { ticketPayload } from "@/lib/qr/rules";
 export const metadata = { title: "Your event ticket" };
 
 export default function TicketPage({ params }: PageProps<"/dashboard/tickets/[id]">) {
-  return <Suspense fallback={<p className="p-6">Loading ticket...</p>}><Content params={params} /></Suspense>;
+  return <Suspense fallback={<TicketSkeleton />}><Content params={params} /></Suspense>;
 }
 
 async function Content({ params }: Pick<PageProps<"/dashboard/tickets/[id]">, "params">) {

@@ -50,12 +50,56 @@ their next unfinished step. Finished steps aren't repeated. Other roles still go
 to their own home page. A returning Organizer can revisit Event Settings to
 update the saved values. A failed save keeps the entered values and shows an error.
 
+**Onboarding is required before creating events.** An Organizer can leave with
+"Back to Dashboard", but until all three steps are saved:
+
+- the Dashboard and Events pages show a "Finish setting up your organisation"
+  banner linking to their next unfinished step;
+- `/events/new`, creating an event (`submitEvent` without an id) and AI event
+  suggestions redirect to that step with `?required=event`, which shows a note
+  explaining why. `requireOnboardingForEvents()` in `lib/onboarding/progress.ts`
+  does the check; call it in any new event-creation page or Server Action.
+
+Editing existing events still works, and admins and guests are never asked to
+onboard. Trial accounts are seeded with finished onboarding.
+
 The old Step 3 never saved settings or recorded completion, so the migration
 cannot distinguish an Organizer who completed it from one who stopped after
 branding. To avoid repeating onboarding for existing users, it marks all
 previously branded organisations complete. Their settings remain empty until
 saved, and the form uses its existing defaults. Organisations without branding
 still resume at the appropriate earlier step.
+
+## Localization: spelling and default currency
+
+The app is English only, but adapts to where the reader is. `lib/locale/` holds
+the helper:
+
+| File | Use it for |
+| --- | --- |
+| `lib/locale/rules.ts` | Pure rules (unit tested): `resolveLocale`, `spellingForLocale`, `localizeSpelling`, `localizeMessages`, `defaultCurrency` |
+| `lib/locale/request.ts` | Server: `getRequestLocale()` reads the `Accept-Language` header; `localized(text)` |
+| `lib/locale/browser.ts` | Client: `useBrowserLocale()`, `useBrowserTimeZone()`, `useBrowserSpelling()` |
+| `app/_components/localized.tsx` | `<Localized text="..." />` in Server Components; brings its own Suspense boundary |
+
+**Spelling.** Write user-facing text with "organisation". `localizeSpelling`
+turns it into "organization" for readers in the US, its territories, and other
+-ize countries (Canada, the Philippines, Liberia), and leaves it for everyone
+else, including when the browser sends no language. It only changes
+"organisation(s)" and "organisational", so "organizer", URLs and code names stay
+as written. Client Components take a `spelling` prop from their page (via
+`getRequestLocale()`); text made only in the browser uses `useBrowserSpelling()`.
+
+**Default currency.** A new Organizer's Event Settings preselect a currency from
+`defaultCurrency`: the region in their locale (`en-GB` → GBP), then their
+browser timezone (`Africa/Lagos` → NGN), then the language's likeliest region
+(`de` → EUR), then USD. Only supported currencies are chosen. Saved settings are
+never changed.
+
+Reading the request header makes that part of a page dynamic, so call
+`getRequestLocale()` inside an existing `<Suspense>` boundary, or use
+`<Localized>`. Page titles (`metadata`) stay in the default spelling, so pages
+remain partially prerendered.
 
 ## Logo rules
 

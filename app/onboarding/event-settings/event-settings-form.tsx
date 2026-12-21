@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useActionState, useId, useState, type ReactNode } from "react";
+import { useBrowserLocale, useBrowserTimeZone } from "@/lib/locale/browser";
+import { defaultCurrency } from "@/lib/locale/rules";
 import { FieldError, FormAlert } from "@/app/(auth)/_components/form";
 import {
   BellIcon,
@@ -19,7 +21,6 @@ import {
   EVENT_CATEGORIES,
   REGISTRATION_MODES,
   SMS_AVAILABLE,
-  currencyForTimeZone,
   isValidTimeZone,
   timeZoneOptions,
   type EventSettingsErrors,
@@ -29,26 +30,27 @@ import { Label, controlClass, describedBy } from "../_components/form-controls";
 import { StepNav } from "../_components/step-nav";
 import { submitEventSettings, type EventSettingsState } from "./actions";
 
-// The browser's timezone can't be known on the server, so the server renders the
-// UTC/USD fallback and React swaps in the detected zone right after hydration.
-const subscribe = () => () => {};
-const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-const serverTimeZone = () => null;
-
-function browserDefaults(timezone: string | null): EventSettingsInput {
-  if (!timezone || !isValidTimeZone(timezone)) return DEFAULT_EVENT_SETTINGS;
-  return { ...DEFAULT_EVENT_SETTINGS, timezone, currency: currencyForTimeZone(timezone) };
+/**
+ * New organizers start from defaults that fit where they are: the browser's
+ * timezone, and the currency for their locale (see defaultCurrency). The server
+ * passes the request's locale so the first render already has the right
+ * currency; the browser's own timezone and language refine it after hydration.
+ */
+function localDefaults(locale: string | undefined, timezone: string | null): EventSettingsInput {
+  const zone = timezone && isValidTimeZone(timezone) ? timezone : DEFAULT_EVENT_SETTINGS.timezone;
+  return { ...DEFAULT_EVENT_SETTINGS, timezone: zone, currency: defaultCurrency({ locale, timeZone: timezone }) };
 }
 
 type FieldsProps = { values: EventSettingsInput; errors: EventSettingsErrors };
 
-export function EventSettingsForm({ saved }: { saved: EventSettingsInput | null }) {
+export function EventSettingsForm({ saved, locale }: { saved: EventSettingsInput | null; locale?: string }) {
   const [state, formAction, pending] = useActionState<EventSettingsState, FormData>(submitEventSettings, {
     values: saved ?? undefined,
   });
-  const detectedTimeZone = useSyncExternalStore(subscribe, browserTimeZone, serverTimeZone);
+  const detectedTimeZone = useBrowserTimeZone();
+  const browserLocale = useBrowserLocale();
   const { errors = {} } = state;
-  const values = state.values ?? browserDefaults(detectedTimeZone);
+  const values = state.values ?? localDefaults(browserLocale ?? locale, detectedTimeZone);
 
   return (
     // `key` remounts the form so defaultValues pick up echoed or detected values.

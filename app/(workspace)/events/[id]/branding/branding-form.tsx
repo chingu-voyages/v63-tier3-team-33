@@ -6,17 +6,19 @@ import { FormAlert } from "@/app/(auth)/_components/form";
 import { Label, controlClass } from "@/app/onboarding/_components/form-controls";
 import type { QrBrand } from "@/lib/qr/data";
 import { saveEventBranding, type EventBrandingState } from "./actions";
+import { localizeSpelling, type Spelling } from "@/lib/locale/rules";
 
-export function EventBrandingForm({ eventId, brand, hasColors, hasLogo }: {
-  eventId: string; brand: QrBrand; hasColors: boolean; hasLogo: boolean;
+export function EventBrandingForm({ eventId, brand, hasColors, hasLogo, spelling }: {
+  eventId: string; brand: QrBrand; hasColors: boolean; hasLogo: boolean; spelling: Spelling;
 }) {
   const [inherit, setInherit] = useState(!hasColors);
   const [state, action, pending] = useActionState<EventBrandingState, FormData>(saveEventBranding.bind(null, eventId), {});
+  const t = (text: string) => localizeSpelling(text, spelling);
   return <form action={action} className="space-y-5 rounded-2xl border border-line-strong bg-white p-6">
-    <FormAlert>{state.message}</FormAlert>
-    <p className="text-sm text-slate-600">These settings apply to this event&apos;s ticket and scanner QR codes. Without an event logo, the organization logo is used.</p>
+    <FormAlert>{state.message && t(state.message)}</FormAlert>
+    <p className="text-sm text-slate-600">{t("These settings apply to this event's ticket and scanner QR codes. Without an event logo, the organisation logo is used.")}</p>
     {brand.logoUrl && <div>
-      <p className="mb-2 text-sm font-semibold">Current logo {hasLogo ? "(event)" : "(organization)"}</p>
+      <p className="mb-2 text-sm font-semibold">Current logo {hasLogo ? "(event)" : t("(organisation)")}</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={brand.logoUrl} alt="Current QR logo" className="h-24 max-w-48 object-contain" />
     </div>}
@@ -25,10 +27,10 @@ export function EventBrandingForm({ eventId, brand, hasColors, hasLogo }: {
       <input id="event-qr-logo" name="logo" type="file" accept="image/png,image/jpeg,image/svg+xml" className={`${controlClass} p-3`} />
       <p className="mt-1 text-xs text-slate-500">PNG, JPEG or SVG; up to 2 MB.</p>
     </div>
-    {hasLogo && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="removeLogo" value="1" /> Remove the event logo and use the organization logo</label>}
+    {hasLogo && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="removeLogo" value="1" /> {t("Remove the event logo and use the organisation logo")}</label>}
     <label className="flex items-center gap-2 text-sm">
       <input type="checkbox" name="useOrganisationColors" checked={inherit} onChange={(event) => setInherit(event.target.checked)} />
-      Use organization colors
+      {t("Use organisation colors")}
     </label>
     <div className="grid gap-4 sm:grid-cols-2">
       <div><Label htmlFor="event-primary">Event primary color</Label><input id="event-primary" name="primaryColor" type="color" defaultValue={brand.primaryColor} disabled={inherit} className="h-11 w-full rounded-lg border border-slate-300 disabled:opacity-50" /></div>

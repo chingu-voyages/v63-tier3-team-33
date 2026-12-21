@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/session";
+import { requireOnboardingForEvents } from "@/lib/onboarding/progress";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
 import { EventForm } from "../_components/event-form";
 import { EventFormSkeleton } from "@/app/(workspace)/_components/page-skeletons";
@@ -12,6 +13,7 @@ export default function NewEventPage({ searchParams }: { searchParams: Promise<{
 
 async function Content({ searchParams }: { searchParams: Promise<{ from?: string; assist?: string }> }) {
   const user = await requireUser("manager", "admin");
+  await requireOnboardingForEvents(user);
   const { from, assist } = await searchParams;
   return (
     <>

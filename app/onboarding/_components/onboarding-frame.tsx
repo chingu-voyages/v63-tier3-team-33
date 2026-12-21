@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CheckIcon } from "@/app/(auth)/_components/icons";
+import { Localized } from "@/app/_components/localized";
 import type { OnboardingStepKey } from "@/lib/onboarding/rules";
 import { OnboardingSteps } from "./onboarding-steps";
 
@@ -28,7 +29,7 @@ export function OnboardingFrame({ current, children }: { current: OnboardingStep
         <p className="mt-3 text-sm leading-6 text-slate-600">{intro}</p>
         <ul className="mt-8 space-y-4 text-sm font-medium text-slate-700">
           {points.map((point) => <li key={point} className="flex items-center gap-3">
-            <span className="grid size-7 place-items-center rounded-lg bg-brand-100 text-brand-700"><CheckIcon /></span>{point}</li>)}
+            <span className="grid size-7 place-items-center rounded-lg bg-brand-100 text-brand-700"><CheckIcon /></span><Localized text={point} /></li>)}
         </ul>
       </aside>
       <div className="min-w-0"><OnboardingSteps current={current} />{children}</div>

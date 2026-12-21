@@ -1,4 +1,5 @@
 import { CheckIcon } from "@/app/(auth)/_components/icons";
+import { Localized } from "@/app/_components/localized";
 import { ONBOARDING_STEPS, type OnboardingStepKey } from "@/lib/onboarding/rules";
 
 export function OnboardingSteps({ current }: { current: OnboardingStepKey }) {
@@ -37,7 +38,7 @@ export function OnboardingSteps({ current }: { current: OnboardingStepKey }) {
                   }`}
                 >
                   <span className={isCurrent ? undefined : "max-sm:sr-only"}>
-                    {step.label}
+                    <Localized text={step.label} />
                     {isDone && <span className="sr-only"> (completed)</span>}
                   </span>
                 </span>
