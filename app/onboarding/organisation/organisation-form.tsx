@@ -12,22 +12,26 @@ import {
   ORGANISATION_TYPES,
   type OrganisationInput,
 } from "@/lib/onboarding/rules";
+import { localizeMessages, localizeSpelling, type Spelling } from "@/lib/locale/rules";
 
-export function OrganisationForm({ saved }: { saved: OrganisationInput | null }) {
+export function OrganisationForm({ saved, spelling }: { saved: OrganisationInput | null; spelling: Spelling }) {
   const [state, formAction, pending] = useActionState<OrganisationSetupState, FormData>(submitOrganisation, {
     values: saved ?? undefined,
   });
-  const { errors = {}, values } = state;
+  const { values } = state;
+  const errors = localizeMessages(state.errors ?? {}, spelling);
+  const message = state.message && localizeSpelling(state.message, spelling);
+  const t = (text: string) => localizeSpelling(text, spelling);
   const [aboutLength, setAboutLength] = useState(values?.about.length ?? 0);
 
   return (
     // `key` remounts the form after each submit so defaultValues pick up the echoed values.
     <form key={JSON.stringify(values)} action={formAction} noValidate className="space-y-5">
-      <FormAlert>{state.message}</FormAlert>
+      <FormAlert>{message}</FormAlert>
 
       <div>
         <Label htmlFor="org-name" required>
-          Organisation Name
+          {t("Organisation Name")}
         </Label>
         <input
           id="org-name"
@@ -47,7 +51,7 @@ export function OrganisationForm({ saved }: { saved: OrganisationInput | null })
 
       <div>
         <Label htmlFor="org-type" required>
-          Organisation Type
+          {t("Organisation Type")}
         </Label>
         <div className="relative">
           <BuildingIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-brand-600" />
@@ -61,11 +65,11 @@ export function OrganisationForm({ saved }: { saved: OrganisationInput | null })
             className={`${controlClass} h-11 appearance-none pr-10 pl-11`}
           >
             <option value="" disabled>
-              Select your organisation type
+              {t("Select your organisation type")}
             </option>
             {ORGANISATION_TYPES.map((type) => (
               <option key={type.value} value={type.value}>
-                {type.label}
+                {t(type.label)}
               </option>
             ))}
           </select>
@@ -95,13 +99,13 @@ export function OrganisationForm({ saved }: { saved: OrganisationInput | null })
       </div>
 
       <div>
-        <Label htmlFor="org-about">About Your Organisation</Label>
+        <Label htmlFor="org-about">{t("About Your Organisation")}</Label>
         <textarea
           id="org-about"
           name="about"
           rows={4}
           maxLength={ABOUT_MAX_LENGTH}
-          placeholder="Tell us a bit about your organisation..."
+          placeholder={t("Tell us a bit about your organisation...")}
           defaultValue={values?.about}
           onChange={(event) => setAboutLength(event.target.value.length)}
           aria-invalid={errors.about ? true : undefined}

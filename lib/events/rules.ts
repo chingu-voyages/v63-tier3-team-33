@@ -1,4 +1,8 @@
-export type EventInput = {
+import { isCategory } from "../onboarding/event-settings-rules.ts";
+import { readPlace } from "./places.ts";
+
+/** The details an organizer or the AI can fill in. The event type and city are chosen by the organizer only. */
+export type EventDetails = {
   name: string;
   date: string;
   time: string;
@@ -7,10 +11,19 @@ export type EventInput = {
   attendance: string;
 };
 
+/** `placeName`, `latitude` and `longitude` are the city picked from the place search; all empty for none. */
+export type EventInput = EventDetails & { category: string; placeName: string; latitude: string; longitude: string };
+
 export type EventErrors = Partial<Record<keyof EventInput, string>>;
 
+/** Events without a chosen type are "other", matching the database default. */
+export const DEFAULT_CATEGORY = "other";
+
+/** Fields the AI never fills in. */
+export const ORGANIZER_ONLY = { category: DEFAULT_CATEGORY, placeName: "", latitude: "", longitude: "" } as const;
+
 export const EMPTY_EVENT: EventInput = {
-  name: "", date: "", time: "", location: "", description: "", attendance: "",
+  name: "", date: "", time: "", location: "", description: "", attendance: "", ...ORGANIZER_ONLY,
 };
 
 export function readEventForm(form: FormData): EventInput {
@@ -21,6 +34,7 @@ export function readEventForm(form: FormData): EventInput {
   return {
     name: field("name"), date: field("date"), time: field("time"),
     location: field("location"), description: field("description"), attendance: field("attendance"),
+    category: field("category"), placeName: field("placeName"), latitude: field("latitude"), longitude: field("longitude"),
   };
 }
 
@@ -28,6 +42,10 @@ export function validateEvent(input: EventInput): EventErrors {
   const errors: EventErrors = {};
   if (!input.name || input.name.length > 150) errors.name = "Enter an event name of up to 150 characters.";
   if (!input.location || input.location.length > 250) errors.location = "Enter a location of up to 250 characters.";
+  if (!isCategory(input.category)) errors.category = "Select an event type.";
+  if (!readPlace(input.placeName, input.latitude, input.longitude).valid) {
+    errors.placeName = "Choose the city from the search results, or leave it empty.";
+  }
   const date = /^\d{4}-\d{2}-\d{2}$/.test(input.date) ? new Date(`${input.date}T00:00:00Z`) : null;
   if (!date || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== input.date || input.date.startsWith("0000")) {
     errors.date = "Enter a valid date.";

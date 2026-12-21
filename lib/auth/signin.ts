@@ -106,6 +106,18 @@ export const SIGN_IN_MESSAGES = {
 } as const;
 
 /**
+ * The role to switch to when someone signs in under the other account type.
+ * Organizers and guests can switch between the two (see switch_own_role()), so
+ * picking the other type at sign-in opens that view instead of failing.
+ * Returns undefined when no switch is needed or allowed (same type, admins,
+ * unknown values).
+ */
+export function signInRoleSwitch(selected: string, actualRole: string): SelfServiceRole | undefined {
+  if (!isSelfServiceRole(selected) || !isSelfServiceRole(actualRole)) return undefined;
+  return selected === actualRole ? undefined : selected;
+}
+
+/**
  * Does the account type the person selected match their real role?
  *
  * Called only AFTER the password was verified, so a mismatch can safely say

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
+import { ScannerSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 import { requireUser } from "@/lib/auth/session";
 import { getEvent } from "@/lib/events/data";
 import { eventQrBrand } from "@/lib/qr/event-branding";
@@ -10,7 +11,7 @@ import { ScannerEntry } from "./scanner-entry";
 export const metadata = { title: "Scan attendee tickets" };
 
 export default function ScanPage({ params }: PageProps<"/events/[id]/scan">) {
-  return <Suspense fallback={<p className="p-6">Loading scanner...</p>}><Content params={params} /></Suspense>;
+  return <Suspense fallback={<ScannerSkeleton />}><Content params={params} /></Suspense>;
 }
 
 async function Content({ params }: Pick<PageProps<"/events/[id]/scan">, "params">) {

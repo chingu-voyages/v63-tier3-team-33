@@ -9,10 +9,18 @@ import type { AnalysisMetrics } from "../analysis/rules.ts";
 
 export type TrialSeed = ReturnType<typeof buildTrialSeed>;
 
+type SampleCity = { name: string; latitude: number; longitude: number };
+
+// Real cities with GeoNames coordinates, so the sample events work with city search.
+const LAGOS: SampleCity = { name: "Lagos, Nigeria", latitude: 6.45407, longitude: 3.39467 };
+const ACCRA: SampleCity = { name: "Accra, Greater Accra Region, Ghana", latitude: 5.55602, longitude: -0.1969 };
+
 type SampleEvent = {
   name: string;
   daysFromNow: number;
   location: string;
+  city: SampleCity;
+  category: string;
   description: string;
   expected: number;
   results?: { registrations: number; attendance: number };
@@ -27,6 +35,8 @@ const SAMPLE_EVENTS: SampleEvent[] = [
     name: "Spring Product Meetup",
     daysFromNow: -60,
     location: "Riverside Hall",
+    city: LAGOS,
+    category: "networking",
     description: "An evening of product demos, short talks and networking for local makers and early customers.",
     expected: 150,
     results: { registrations: 160, attendance: 132 },
@@ -65,6 +75,8 @@ const SAMPLE_EVENTS: SampleEvent[] = [
     name: "Community Coding Workshop",
     daysFromNow: -30,
     location: "Elm Street Library",
+    city: LAGOS,
+    category: "workshop",
     description: "A hands-on beginner workshop where attendees build their first web page with volunteer mentors.",
     expected: 60,
     results: { registrations: 58, attendance: 41 },
@@ -103,6 +115,8 @@ const SAMPLE_EVENTS: SampleEvent[] = [
     name: "Summer Networking Night",
     daysFromNow: -10,
     location: "Harbour View Rooftop",
+    city: ACCRA,
+    category: "networking",
     description: "A relaxed evening for local professionals to meet, with short introductions from three community groups.",
     expected: 200,
     results: { registrations: 210, attendance: 168 },
@@ -111,6 +125,8 @@ const SAMPLE_EVENTS: SampleEvent[] = [
     name: "Autumn Design Conference",
     daysFromNow: 21,
     location: "Northgate Conference Centre",
+    city: LAGOS,
+    category: "conference",
     description: "A one-day conference on product and service design, with talks, portfolio reviews and a closing panel.",
     expected: 300,
   },
@@ -118,6 +134,8 @@ const SAMPLE_EVENTS: SampleEvent[] = [
     name: "Volunteer Thank-You Evening",
     daysFromNow: 45,
     location: "Oak Park Community Centre",
+    city: ACCRA,
+    category: "other",
     description: "A dinner and awards evening to thank this year's volunteers.",
     expected: 80,
   },
@@ -144,7 +162,8 @@ export function buildTrialSeed(ownerId: string, now: Date, newId: () => string =
     },
     events: events.map(({ id, date, sample }) => ({
       id, owner_id: ownerId, name: sample.name, event_date: date, event_time: START_TIME,
-      location: sample.location, description: sample.description, expected_attendance: sample.expected,
+      location: sample.location, category: sample.category, description: sample.description, expected_attendance: sample.expected,
+      place_name: sample.city.name, latitude: sample.city.latitude, longitude: sample.city.longitude,
     })),
     comparisons: events.flatMap(({ id, date, sample }) => sample.results ? [{
       event_id: id, ended_at: `${date}T${END_TIME}:00Z`, start_offset: "+00:00",

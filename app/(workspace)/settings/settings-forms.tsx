@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { changeEmail, deleteAccount, disableAccount, saveProfile, type SettingsState } from "./actions";
+import { localizeSpelling, type Spelling } from "@/lib/locale/rules";
 
 const inputClass = "mt-2 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-primary focus:outline-2 focus:outline-brand-600";
 const buttonClass = "rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60";
@@ -11,7 +12,7 @@ function Feedback({ error, notice }: { error?: string; notice?: string }) {
   return <>{error && <p role="alert" className="text-sm text-red-700">{error}</p>}{notice && <p role="status" className="text-sm text-green-700">{notice}</p>}</>;
 }
 
-export function SettingsForms({ fullName, avatarUrl, email }: { fullName: string; avatarUrl: string | null; email: string }) {
+export function SettingsForms({ fullName, avatarUrl, email, spelling }: { fullName: string; avatarUrl: string | null; email: string; spelling: Spelling }) {
   const [name, setName] = useState(fullName);
   const [avatar, setAvatar] = useState(avatarUrl ?? "");
   const [newEmail, setNewEmail] = useState(email);
@@ -75,7 +76,7 @@ export function SettingsForms({ fullName, avatarUrl, email }: { fullName: string
         <details className="mt-4 border-t border-slate-200 pt-4">
           <summary className="cursor-pointer text-sm font-semibold text-red-700">Delete account</summary>
           <form action={deleteAction} className="mt-4 space-y-4">
-            <p className="text-sm text-slate-600">Permanently deletes your account, owned organisations, events, and uploaded avatars and logos. This cannot be undone. Sign in again first if your session is older than 10 minutes.</p>
+            <p className="text-sm text-slate-600">{localizeSpelling("Permanently deletes your account, owned organisations, events, and uploaded avatars and logos. This cannot be undone. Sign in again first if your session is older than 10 minutes.", spelling)}</p>
             <label className="block text-sm font-medium text-primary">Type DELETE to confirm
               <input className={inputClass} name="confirmation" required pattern="DELETE" autoComplete="off" />
             </label>

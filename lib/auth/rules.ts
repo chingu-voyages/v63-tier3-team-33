@@ -28,6 +28,17 @@ export function isSelfServiceRole(value: unknown): value is SelfServiceRole {
   return typeof value === "string" && (SELF_SERVICE_ROLES as readonly string[]).includes(value);
 }
 
+/**
+ * The role an organizer/guest view switch moves to. Admins never switch (their
+ * role is granted with SQL), so they get undefined. Must match the rules in
+ * public.switch_own_role().
+ */
+export function switchTargetFor(role: Role): SelfServiceRole | undefined {
+  if (role === "manager") return "guest";
+  if (role === "guest") return "manager";
+  return undefined;
+}
+
 /** Where each role lands after verifying their email or signing in. */
 export function homePathFor(role: Role): string {
   // Managers set up their organisation first; admins and guests go to the dashboard.

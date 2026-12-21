@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { FieldError, FormAlert } from "@/app/(auth)/_components/form";
+import { ChevronDownIcon } from "@/app/(auth)/_components/icons";
 import { controlClass, Label } from "@/app/onboarding/_components/form-controls";
+import { EVENT_CATEGORIES } from "@/lib/onboarding/event-settings-rules";
 import { EMPTY_EVENT, type EventInput } from "@/lib/events/rules";
 import { shouldConfirmHistoryNavigation } from "@/lib/events/navigation";
 import { submitEvent } from "../actions";
 import { EventSuggestions } from "./event-suggestions";
+import { PlacePicker } from "./place-picker";
 
 const fields = [
   { name: "name", label: "Event name", type: "text", placeholder: "e.g. Community Summit", required: true, maxLength: 150 },
@@ -95,6 +98,36 @@ export function EventForm({ initial = EMPTY_EVENT, id, cancelHref = "/dashboard"
             </div>
           );
         })}
+        <div>
+          <Label htmlFor="category" required>Event type</Label>
+          <div className="relative">
+            <select
+              id="category" name="category" required value={values.category}
+              onChange={(event) => setValues({ ...values, category: event.target.value })}
+              aria-invalid={state.errors?.category ? true : undefined}
+              aria-describedby={state.errors?.category ? "category-error" : undefined}
+              className={`${controlClass} h-11 appearance-none pr-10 pl-4`}
+            >
+              {EVENT_CATEGORIES.map((category) => <option key={category.value} value={category.value}>{category.label}</option>)}
+            </select>
+            <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-slate-500" />
+          </div>
+          <FieldError id="category-error">{state.errors?.category}</FieldError>
+        </div>
+        <div className="sm:col-span-2">
+          <p className="mb-1.5 block text-sm font-semibold text-slate-800">City <span className="font-normal text-slate-600">(Optional)</span></p>
+          <PlacePicker label="Event city" invalid={!!state.errors?.placeName}
+            value={values.placeName && values.latitude && values.longitude
+              ? { name: values.placeName, latitude: Number(values.latitude), longitude: Number(values.longitude) } : null}
+            onChange={(place) => setValues({
+              ...values, placeName: place?.name ?? "", latitude: place?.latitude.toString() ?? "", longitude: place?.longitude.toString() ?? "",
+            })} />
+          <input type="hidden" name="placeName" value={values.placeName} />
+          <input type="hidden" name="latitude" value={values.latitude} />
+          <input type="hidden" name="longitude" value={values.longitude} />
+          <p className="mt-1.5 text-xs text-slate-600">Lets guests find this event by city or distance. Leave empty for online events.</p>
+          <FieldError id="placeName-error">{state.errors?.placeName}</FieldError>
+        </div>
         <div className="sm:col-span-2">
           <Label htmlFor="description">Description</Label>
           <textarea

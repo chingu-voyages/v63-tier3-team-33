@@ -9,18 +9,19 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { clearPendingVerification, setPendingVerification } from "@/lib/auth/pending-verification";
-import { AUTH_MESSAGES, authErrorMessage, hasErrors, isRole } from "@/lib/auth/rules";
+import { AUTH_MESSAGES, authErrorMessage, hasErrors, isRole, type Role } from "@/lib/auth/rules";
 import {
   accountTypeMismatch,
   isDemoVisitor,
   readSignInForm,
+  signInRoleSwitch,
   validateSignIn,
   type SignInErrors,
 } from "@/lib/auth/signin";
 import { homePathWithProgress } from "@/lib/onboarding/progress";
 import { reactivateAccount } from "@/lib/auth/reactivation";
 import { startTrial } from "@/lib/trial/accounts";
-import { scannerReturnPath } from "@/lib/qr/rules";
+import { inviteReturnPath, scannerReturnPath } from "@/lib/qr/rules";
 
 export type SignInState = {
   message?: string;
@@ -70,15 +71,23 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     .eq("id", data.user.id)
     .maybeSingle<{ role: string; role_chosen?: boolean }>();
 
-  const role = profile?.role;
-  if (!profile || !isRole(role)) {
+  const storedRole = profile?.role;
+  if (!profile || !isRole(storedRole)) {
     await supabase.auth.signOut({ scope: "local" });
     return { message: AUTH_MESSAGES.generic, values };
   }
+  let role: Role = storedRole;
 
-  // The person picked Event Creator / Guest on the page. If that doesn't match
-  // their account, tell them (safe now: they've proven who they are) and sign
+  // The person picked Event Creator / Guest on the page. Organizers and guests
+  // can switch views, so picking the other type opens that view. If the switch
+  // isn't allowed (for example a Google account that hasn't picked a type yet),
+  // tell them their real type (safe now: they've proven who they are) and sign
   // them back out rather than leave them in under the wrong type.
+  const switchTo = signInRoleSwitch(input.accountType, role);
+  if (switchTo) {
+    const { data: switched, error: switchError } = await supabase.rpc("switch_own_role", { target: switchTo });
+    if (!switchError && switched === true) role = switchTo;
+  }
   const mismatch = accountTypeMismatch(input.accountType, role);
   if (mismatch) {
     await supabase.auth.signOut({ scope: "local" });
@@ -87,6 +96,8 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
 
   const scanner = scannerReturnPath(formData.get("next"));
   if (scanner && (role === "manager" || role === "admin")) redirect(scanner);
+  const invite = inviteReturnPath(formData.get("next"));
+  if (invite && role === "guest") redirect(invite);
   redirect(await homePathWithProgress(supabase, data.user.id, role));
 }
 

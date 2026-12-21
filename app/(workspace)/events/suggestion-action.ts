@@ -1,11 +1,14 @@
 "use server";
 
 import { requireUser } from "@/lib/auth/session";
+import { requireOnboardingForEvents } from "@/lib/onboarding/progress";
 import { generateEventSuggestions } from "@/lib/events/generate-suggestions";
 import { MAX_EVENT_BRIEF, type SuggestionResult } from "@/lib/events/suggestions";
 
 export async function suggestEvent(brief: string, consent: boolean): Promise<SuggestionResult> {
-  await requireUser("manager", "admin");
+  const user = await requireUser("manager", "admin");
+  // AI suggestions are part of creating an event, so they need finished onboarding too.
+  await requireOnboardingForEvents(user);
   if (typeof brief !== "string" || !brief.trim() || brief.length > MAX_EVENT_BRIEF) {
     return { ok: false, message: `Enter a brief of up to ${MAX_EVENT_BRIEF.toLocaleString("en-US")} characters.` };
   }

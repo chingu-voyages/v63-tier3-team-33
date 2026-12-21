@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeftIcon, ArrowRightIcon } from "@/app/(auth)/_components/icons";
 
-type Props = { backHref: string; backLabel: string; nextLabel: string; nextIcon?: ReactNode; pending: boolean };
+type Props = { backHref: string; backLabel: ReactNode; nextLabel: string; nextIcon?: ReactNode; pending: boolean };
 
 export function StepNav({ backHref, backLabel, nextLabel, nextIcon, pending }: Props) {
   return (

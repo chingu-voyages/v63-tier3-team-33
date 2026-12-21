@@ -26,8 +26,26 @@ manager → /onboarding/organisation      guest, admin → /dashboard
 | `guest` | Attendees | Read events they're invited to and edit **their own** RSVP | Picks "Guest" at sign-up (the default) |
 
 Roles live in `public.profiles.role`, protected by Row Level Security. Users
-can't change their own role; only admins can. A forged `admin` in sign-up data
+can't write the role column; only admins can. A forged `admin` in sign-up data
 is turned into `guest` by the database trigger.
+
+### Switching between organizer and guest view
+
+Regular accounts can switch their own role between `manager` and `guest` with
+`public.switch_own_role()`. Two places call it:
+
+- the avatar menu ("Switch to guest view" / "Switch to organizer view"; a guest
+  with no organisation sees "Become an organizer", which starts onboarding);
+- sign-in, when someone picks the other account type than their current one.
+
+`profiles.role` remains the single active role, so `has_role()`, every RLS
+policy and `requireUser()` are unchanged. The switch is refused for admins,
+guest trials, disabled accounts and Google accounts that haven't chosen a type
+yet. The role is per account, so switching applies on all signed-in devices.
+An organizer in guest view keeps owning their events (they become readable
+again after switching back), and their events stay joinable by invite or open
+registration. Apply `supabase/migrations/20261227000000_switch_account_role.sql`
+and run `supabase/tests/switch_account_role.sql` to verify.
 
 ## Profile and account settings
 

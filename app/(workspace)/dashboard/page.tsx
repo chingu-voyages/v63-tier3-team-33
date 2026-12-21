@@ -5,12 +5,14 @@ import { requireUser } from "@/lib/auth/session";
 import { listEvents } from "@/lib/events/data";
 import { VerifiedBanner } from "@/app/_components/verified-banner";
 import { OnboardingCompleteBanner } from "@/app/_components/onboarding-complete-banner";
+import { FinishSetupBanner } from "@/app/_components/finish-setup-banner";
+import { pendingOnboardingPath } from "@/lib/onboarding/progress";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
 import { loadTurnout } from "@/lib/comparison/data";
 import { CreateEventLink, EventList } from "../events/_components/event-list";
-import { listGuestTickets } from "@/lib/qr/data";
 import { StatCards } from "../events/_components/stat-cards";
 import { PerformanceCard } from "./performance-card";
+import { GuestDashboard } from "./guest-dashboard";
 import { DashboardSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 
 export const metadata: Metadata = { title: "Your events" };
@@ -25,10 +27,23 @@ export default function DashboardPage(props: PageProps<"/dashboard">) {
   );
 }
 
+async function InviteBanner({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
+  const { invite } = await searchParams;
+  if (invite === "claimed") {
+    return <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">You&apos;re on the guest list. Your ticket is under &quot;Your event tickets&quot;.</p>;
+  }
+  if (invite === "failed" || invite === "invalid") {
+    return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">This invite link isn&apos;t valid any more, or your email address isn&apos;t confirmed.</p>;
+  }
+  return null;
+}
+
 async function Content({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
   const user = await requireUser();
-  const events = user.role === "guest" ? null : await listEvents(user.id);
-  const tickets = user.role === "guest" ? await listGuestTickets() : [];
+  const [events, setupPath] = await Promise.all([
+    user.role === "guest" ? null : listEvents(user.id),
+    pendingOnboardingPath(user),
+  ]);
   const now = new Date();
   const turnout = events ? await loadTurnout(events, now) : {};
   return (
@@ -37,6 +52,8 @@ async function Content({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
       <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 md:px-8">
         <VerifiedBanner searchParams={searchParams} />
         <OnboardingCompleteBanner searchParams={searchParams} />
+        <InviteBanner searchParams={searchParams} />
+        {setupPath && <FinishSetupBanner href={setupPath} />}
         {events ? (
           <>
             <section className="flex flex-wrap items-center justify-between gap-4">
@@ -63,17 +80,7 @@ async function Content({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
             </section>
           </>
         ) : (
-          <section aria-labelledby="guest-tickets" className="space-y-4">
-            <h2 id="guest-tickets" className="text-2xl font-bold text-primary">Your event tickets</h2>
-            <p className="text-sm text-slate-600">Tickets appear when an organizer registers your verified account email.</p>
-            {tickets.length ? <ul className="space-y-3">{tickets.map((ticket) => (
-              <li key={ticket.registration_id} className="rounded-xl border border-line-strong bg-white p-5">
-                <h3 className="font-bold text-primary">{ticket.event_name}</h3>
-                <p className="mt-1 text-sm text-slate-600">{ticket.event_date} at {ticket.event_time.slice(0, 5)} · {ticket.location}</p>
-                <Link href={`/dashboard/tickets/${ticket.registration_id}`} className="mt-3 inline-block text-sm font-bold text-brand-700 hover:underline">View and print QR code</Link>
-              </li>
-            ))}</ul> : <p className="text-zinc-600">No tickets yet. Ask the organizer to add your account email to their attendee list.</p>}
-          </section>
+          <GuestDashboard />
         )}
       </main>
     </>

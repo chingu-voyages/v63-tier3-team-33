@@ -1,5 +1,5 @@
 import { generateStructuredContent, type GeminiFailure } from "../analysis/gemini-client.ts";
-import { validateEvent } from "../events/rules.ts";
+import { ORGANIZER_ONLY, validateEvent } from "../events/rules.ts";
 
 type EventFacts = { name: string; event_date: string; event_time: string; location: string };
 type BriefField = "audience" | "purpose" | "tone" | "callToAction" | "registrationLink";
@@ -58,6 +58,7 @@ function validateBrief(brief: Brief, event: EventFacts): PromotionErrors {
   const time = event.event_time.replace(/^(\d{2}:\d{2}):00$/, "$1");
   const eventErrors = validateEvent({
     name: event.name, date: event.event_date, time, location: event.location, description: "", attendance: "",
+    ...ORGANIZER_ONLY,
   });
   const missing = (["name", "date", "time", "location"] as const).filter((field) => eventErrors[field]);
   if (missing.length) errors.event = `Add or correct the event ${missing.join(", ")} before generating drafts.`;

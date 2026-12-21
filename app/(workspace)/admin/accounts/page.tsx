@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
+import { AccountsSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 import { requireUser } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -9,7 +10,7 @@ import { AdminAccountTable } from "./account-table";
 export const metadata = { title: "Account management" };
 
 export default function AccountsPage() {
-  return <Suspense fallback={<p className="p-6">Loading accounts…</p>}><Content /></Suspense>;
+  return <Suspense fallback={<AccountsSkeleton />}><Content /></Suspense>;
 }
 
 async function Content() {

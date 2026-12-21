@@ -13,6 +13,7 @@ import { listAttendees } from "@/lib/attendees/data";
 import { AttendeeList } from "./attendee-list";
 import { SourceTurnout } from "./source-turnout";
 import { EventDetailsSkeleton } from "@/app/(workspace)/_components/page-skeletons";
+import { GuestEventDetails } from "../_components/guest-events";
 
 export const metadata = { title: "Event details" };
 
@@ -23,8 +24,10 @@ export default function EventDetailsPage(props: Props) {
 }
 
 async function Content({ params, searchParams }: Props) {
-  const user = await requireUser("manager", "admin");
+  const user = await requireUser();
   const { id } = await params;
+  // A guest can open only the events they are invited to; anything else is not found.
+  if (user.role === "guest") return <GuestEventDetails fullName={user.fullName} id={id} />;
   const event = await getEvent(user.id, id);
   if (!event) notFound();
   const report = await getAnalysis(event.id);
@@ -56,6 +59,7 @@ async function Content({ params, searchParams }: Props) {
         </section>
         <div className="flex flex-wrap gap-3">
           <Link href={`/events/${event.id}/scan`} className="inline-block rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-bold text-brand-700 hover:bg-brand-100">Scan attendee QR codes</Link>
+          <Link href={`/events/${event.id}/invite`} className="inline-block rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-bold text-brand-700 hover:bg-brand-100">Invite by QR code</Link>
           <Link href={`/events/${event.id}/branding`} className="inline-block rounded-xl border border-brand-200 bg-white px-4 py-2 text-sm font-bold text-brand-700 hover:bg-brand-50">Customize event QR branding</Link>
         </div>
         <AttendeeList key={`attendees-${event.id}`} eventId={event.id} attendees={attendees} />

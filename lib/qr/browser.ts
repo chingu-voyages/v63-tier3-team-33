@@ -15,9 +15,18 @@ export function loadBrowserQr(): Promise<Qr> {
   return qrPromise;
 }
 
-export async function loadBrowserStyle(): Promise<typeof import("@journey-to-code/symbology/style")> {
-  const url = "/api/symbology/style.js";
-  return import(/* webpackIgnore: true */ url);
+type Style = typeof import("@journey-to-code/symbology/style");
+let stylePromise: Promise<Style> | undefined;
+
+export function loadBrowserStyle(): Promise<Style> {
+  if (!stylePromise) {
+    const url = "/api/symbology/style.js";
+    stylePromise = (import(/* webpackIgnore: true */ url) as Promise<Style>).catch((error: unknown) => {
+      stylePromise = undefined;
+      throw error;
+    });
+  }
+  return stylePromise;
 }
 
 export function renderQrWithFallback<TResult>(

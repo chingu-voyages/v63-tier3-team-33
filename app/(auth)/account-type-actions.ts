@@ -4,7 +4,8 @@
 //
 // Google doesn't know our roles, and profiles are read-only to normal users so
 // nobody can promote themselves. The database function choose_account_type()
-// is the single way to set your own role: once, manager or guest only.
+// sets the first role: once, manager or guest only. Afterwards the user can
+// switch between the two with switch_own_role() (see role-actions.ts).
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
