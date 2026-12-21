@@ -3,8 +3,8 @@ import { IconBadge } from "@/app/_components/ui/icon-badge";
 
 type Props = {
   icon: ReactNode;
-  title: string;
-  subtitle: string;
+  title: ReactNode;
+  subtitle: ReactNode;
   children: ReactNode;
 };
 

@@ -9,6 +9,7 @@ import { PaintbrushIcon } from "@/app/(auth)/_components/icons";
 import { OnboardingFrame } from "../_components/onboarding-frame";
 import { StepCard } from "../_components/step-card";
 import { SetupRequiredNotice } from "../_components/setup-required-notice";
+import { getRequestLocale } from "@/lib/locale/request";
 import { BrandingForm } from "./branding-form";
 import { FieldsSkeleton } from "@/app/_components/ui/skeleton";
 
@@ -36,7 +37,7 @@ export default function BrandCustomizationPage(props: PageProps<"/onboarding/bra
 
 async function Content() {
   const user = await requireUser("manager", "admin");
-  const [organisation, branding] = await Promise.all([getOrganisation(user.id), getBranding(user.id)]);
+  const [organisation, branding, { spelling }] = await Promise.all([getOrganisation(user.id), getBranding(user.id), getRequestLocale()]);
   // Step 2 comes after Step 1: with no organisation saved, send them back to Step 1.
   if (!organisation) redirect(ONBOARDING_STEPS[0].path);
   const defaults = branding ?? {
@@ -44,5 +45,5 @@ async function Content() {
     brandName: organisation.name.slice(0, BRAND_NAME_MAX_LENGTH),
     logoUrl: null,
   };
-  return <BrandingForm defaults={defaults} />;
+  return <BrandingForm defaults={defaults} spelling={spelling} />;
 }

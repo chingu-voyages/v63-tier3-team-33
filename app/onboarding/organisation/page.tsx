@@ -7,6 +7,8 @@ import { BuildingIcon } from "@/app/(auth)/_components/icons";
 import { OnboardingFrame } from "../_components/onboarding-frame";
 import { StepCard } from "../_components/step-card";
 import { SetupRequiredNotice } from "../_components/setup-required-notice";
+import { Localized } from "@/app/_components/localized";
+import { getRequestLocale } from "@/lib/locale/request";
 import { OrganisationForm } from "./organisation-form";
 import { FieldsSkeleton } from "@/app/_components/ui/skeleton";
 
@@ -18,8 +20,8 @@ export default function OrganisationSetupPage(props: PageProps<"/onboarding/orga
 
       <StepCard
         icon={<BuildingIcon className="size-6" />}
-        title="Step 1: Organisation Setup"
-        subtitle="Tell us about your organisation to get started."
+        title={<Localized text="Step 1: Organisation Setup" />}
+        subtitle={<Localized text="Tell us about your organisation to get started." />}
       >
         <Suspense fallback={<FieldsSkeleton rows={4} />}>
           <Content searchParams={props.searchParams} />
@@ -31,12 +33,12 @@ export default function OrganisationSetupPage(props: PageProps<"/onboarding/orga
 
 async function Content({ searchParams }: Pick<PageProps<"/onboarding/organisation">, "searchParams">) {
   const user = await requireUser("manager", "admin");
-  const saved = await getOrganisation(user.id);
+  const [saved, { spelling }] = await Promise.all([getOrganisation(user.id), getRequestLocale()]);
   return (
     <div className="space-y-6">
       <VerifiedBanner searchParams={searchParams} />
       <SetupRequiredNotice searchParams={searchParams} />
-      <OrganisationForm saved={saved} />
+      <OrganisationForm saved={saved} spelling={spelling} />
     </div>
   );
 }

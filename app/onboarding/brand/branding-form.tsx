@@ -16,10 +16,11 @@ import { BrandPreview } from "./brand-preview";
 import { ColorField } from "./color-field";
 import { BRAND_FONT_FAMILIES } from "./fonts";
 import { LogoUpload } from "./logo-upload";
+import { localizeSpelling, type Spelling } from "@/lib/locale/rules";
 
-type Props = { defaults: BrandingInput & { logoUrl: string | null } };
+type Props = { defaults: BrandingInput & { logoUrl: string | null }; spelling: Spelling };
 
-export function BrandingForm({ defaults }: Props) {
+export function BrandingForm({ defaults, spelling }: Props) {
   const [state, formAction, pending] = useActionState<BrandingState, FormData>(submitBranding, {});
   const [, startTransition] = useTransition();
   const { errors = {} } = state;
@@ -138,7 +139,7 @@ export function BrandingForm({ defaults }: Props) {
 
       <StepNav
         backHref="/onboarding/organisation"
-        backLabel="Back to Organisation"
+        backLabel={localizeSpelling("Back to Organisation", spelling)}
         nextLabel="Next: Event Settings"
         pending={pending}
       />
