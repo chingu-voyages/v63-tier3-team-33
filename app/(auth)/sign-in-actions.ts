@@ -20,7 +20,7 @@ import {
 import { homePathWithProgress } from "@/lib/onboarding/progress";
 import { reactivateAccount } from "@/lib/auth/reactivation";
 import { startTrial } from "@/lib/trial/accounts";
-import { scannerReturnPath } from "@/lib/qr/rules";
+import { inviteReturnPath, scannerReturnPath } from "@/lib/qr/rules";
 
 export type SignInState = {
   message?: string;
@@ -87,6 +87,8 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
 
   const scanner = scannerReturnPath(formData.get("next"));
   if (scanner && (role === "manager" || role === "admin")) redirect(scanner);
+  const invite = inviteReturnPath(formData.get("next"));
+  if (invite && role === "guest") redirect(invite);
   redirect(await homePathWithProgress(supabase, data.user.id, role));
 }
 

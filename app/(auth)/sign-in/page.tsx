@@ -9,7 +9,7 @@ import { GoogleButton } from "../_components/google-button";
 import { GuestButton } from "../_components/guest-button";
 import { CalendarCheckIcon } from "../_components/icons";
 import { SignInForm } from "./sign-in-form";
-import { scannerReturnPath } from "@/lib/qr/rules";
+import { inviteReturnPath, scannerReturnPath } from "@/lib/qr/rules";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -50,7 +50,7 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
 
 async function SignInOptions({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
   const { next } = await searchParams;
-  const scanner = scannerReturnPath(next);
+  const scanner = scannerReturnPath(next) || inviteReturnPath(next);
   return <><SignInForm next={scanner} /><GoogleButton next={scanner} /></>;
 }
 
