@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { isPhone, scannerReturnPath, ticketPayload, ticketToken } from "./rules.ts";
+import { invitePath, inviteReturnPath, inviteToken, isPhone, scannerReturnPath, ticketPayload, ticketToken } from "./rules.ts";
 
 test("ticket payloads accept only the complete versioned UUID", () => {
   const token = "b1000000-0000-0000-0000-000000000001";
@@ -15,6 +15,15 @@ test("scanner return paths cannot redirect elsewhere", () => {
   assert.equal(scannerReturnPath(path), path);
   for (const invalid of [`${path}?next=//evil.test`, `//evil.test${path}`, `${path}/..`, null]) {
     assert.equal(scannerReturnPath(invalid), "");
+  }
+});
+
+test("invite return paths accept only the exact invite path", () => {
+  const token = "b1000000-0000-0000-0000-000000000001";
+  assert.equal(inviteReturnPath(invitePath(token)), `/invite/${token}`);
+  assert.equal(inviteToken(`/invite/${token.toUpperCase()}`), token);
+  for (const invalid of [`/invite/${token}?x=1`, `//invite/${token}`, `/invite/${token}/`, "/invite/nope", null]) {
+    assert.equal(inviteReturnPath(invalid), "");
   }
 });
 

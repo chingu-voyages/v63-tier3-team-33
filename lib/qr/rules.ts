@@ -18,6 +18,22 @@ export function ticketToken(payload: unknown): string | null {
   return typeof payload === "string" ? TICKET_PATTERN.exec(payload)?.[1]?.toLowerCase() ?? null : null;
 }
 
+const INVITE_PATH_PATTERN = new RegExp(`^/invite/(${UUID})$`, "i");
+
+/** The site path an event invite QR code points to. */
+export function invitePath(token: string): string {
+  return `/invite/${token}`;
+}
+
+export function inviteToken(path: unknown): string | null {
+  return typeof path === "string" ? INVITE_PATH_PATTERN.exec(path)?.[1]?.toLowerCase() ?? null : null;
+}
+
+/** Returns the path only if it is exactly an invite path, so it can never redirect elsewhere. */
+export function inviteReturnPath(path: unknown): string {
+  return inviteToken(path) ? (path as string) : "";
+}
+
 export function scannerReturnPath(path: unknown): string {
   return typeof path === "string" && SCANNER_PATH_PATTERN.test(path) ? path : "";
 }
