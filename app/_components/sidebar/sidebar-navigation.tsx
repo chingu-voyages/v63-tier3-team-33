@@ -12,9 +12,12 @@ const navigation = [
 
 export function SidebarNavigation({ onNavigate, role }: { onNavigate?: () => void; role: "admin" | "manager" | "guest" }) {
   const pathname = usePathname();
+  // Event comparison is an organizer tool; guests (attendees) don't see it.
   const items = role === "admin"
     ? [...navigation, { href: "/admin/accounts", label: "Account Management", icon: "users" } as const]
-    : navigation;
+    : role === "guest"
+      ? navigation.filter((item) => item.href !== "/events/compare")
+      : navigation;
 
   return (
     <nav aria-label="Main navigation" className="mt-8 space-y-1">

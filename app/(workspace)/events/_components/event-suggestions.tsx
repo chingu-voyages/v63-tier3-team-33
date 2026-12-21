@@ -3,23 +3,23 @@
 import { useRef, useState } from "react";
 import { controlClass } from "@/app/onboarding/_components/form-controls";
 import { createSuggestionCache, MAX_EVENT_BRIEF, SUGGESTION_FIELDS } from "@/lib/events/suggestions";
-import type { EventInput } from "@/lib/events/rules";
+import type { EventDetails } from "@/lib/events/rules";
 import { suggestEvent } from "../suggestion-action";
 
-const labels: Record<keyof EventInput, string> = {
+const labels: Record<keyof EventDetails, string> = {
   name: "Event name", date: "Date", time: "Time", location: "Location",
   description: "Description", attendance: "Expected attendance",
 };
 
 export function EventSuggestions({ onApply, initiallyOpen }: {
-  onApply: (field: keyof EventInput, value: string) => void;
+  onApply: (field: keyof EventDetails, value: string) => void;
   initiallyOpen: boolean;
 }) {
   const [brief, setBrief] = useState("");
   const [consent, setConsent] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
-  const [suggestions, setSuggestions] = useState<EventInput | null>(null);
+  const [suggestions, setSuggestions] = useState<EventDetails | null>(null);
   const [submittedBrief, setSubmittedBrief] = useState("");
   const cache = useRef(createSuggestionCache());
 

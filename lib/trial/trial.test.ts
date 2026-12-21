@@ -19,7 +19,8 @@ describe("trial sample data", () => {
     for (const event of seed.events) {
       assert.deepEqual(validateEvent({
         name: event.name, date: event.event_date, time: event.event_time, location: event.location,
-        description: event.description, attendance: String(event.expected_attendance),
+        description: event.description, attendance: String(event.expected_attendance), category: event.category,
+        placeName: event.place_name ?? "", latitude: event.latitude?.toString() ?? "", longitude: event.longitude?.toString() ?? "",
       }), {}, event.name);
     }
     for (const row of seed.comparisons) {

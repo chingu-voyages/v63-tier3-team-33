@@ -12,7 +12,14 @@ description and expected attendance. Dates and times are stored as entered,
 without a time zone. The list treats events dated today or later (using the
 server's UTC date) as upcoming and orders them before past events.
 
-Organizers add attendees manually; guests do not register themselves.
+Organizers add attendees manually. When an organizer's Event Settings use
+**Open Registration**, guests can also register themselves for their upcoming
+events (see "Guests finding and joining events" below).
+
+Each event has a type: Conference, Workshop, Webinar, Networking, Trade Show,
+Seminar or Other. Organizers choose it on the create and edit forms, and it is
+stored in `events.category`. Events created before types existed are "Other"
+until their organizer edits them. AI suggestions never set the type.
 
 ## AI event suggestions
 
@@ -82,6 +89,84 @@ displayed. A failed logo load or verification is reported instead of printing
 an unverified code. QR generation and camera decoding run in the browser; the
 scanner-link QR contains a public page URL, not a session or credential.
 
+## Guests finding and joining events
+
+Apply both migrations, in order, **before deploying this version**:
+
+1. `supabase/migrations/20261224000000_event_categories_and_guest_events.sql`
+   adds `events.category`.
+2. `supabase/migrations/20261225000000_event_places_and_open_registration.sql`
+   adds the event city (`place_name`, `latitude`, `longitude`), replaces
+   `my_invited_events()` with `public.guest_events()`, and adds
+   `public.register_for_event()`.
+
+The app reads the new columns and functions, so the organizer pages, the
+guest pages and the trial's sample data fail until both are applied.
+
+### What a guest sees
+
+**Events** in the sidebar lists:
+
+- every event the guest is registered for, past or upcoming. Matching uses the
+  ticket rules above: Guest role, confirmed email, complete address, ignoring
+  case and surrounding spaces;
+- upcoming events whose organizer chose **Open Registration** in Event
+  Settings. Organizers who never saved Event Settings, trial (demo) accounts and
+  disabled accounts count as invite only, so their events stay hidden.
+
+Guests still cannot read the `events` or `attendees` tables. `guest_events()` is
+the only way in, and it requires the Guest role, an active account and an
+unexpired trial. Opening any other event shows the not-found page (HTTP 200
+with a `noindex` tag, because the page streams).
+
+The **Dashboard** lists only the events the guest is registered for, with their
+tickets. With none, it asks them to have an organizer add their account email,
+or to browse and register on **Events**.
+
+### Registering
+
+An open event shows **Register** in the list and on its details page. The
+guest's profile name and confirmed account email are added to the attendee list
+with the source "Self-registration", which creates their ticket. Registering
+again returns the same registration. Organizers see these attendees in their
+list as usual, and can edit or remove them. Guests cannot register for past
+events, invite-only events or events they can't see.
+
+### Filters
+
+Guests can combine:
+
+- **Location text:** matches what the organizer typed or the event's city,
+  ignoring case and surrounding spaces.
+- **Near city:** search for a city, pick it, then choose "In this city" (within
+  25 km) or within 50, 100, 250 or 500 km. Matching events are ordered nearest
+  first and show their distance. Distance is a straight line between city
+  centres, not travel distance. Events without a city (online events, and events
+  saved before this version until their organizer adds one) are hidden while a
+  city is picked.
+- **Type:** only the types among the listed events.
+
+The count reads "Showing X of Y events". **Clear filters** resets everything.
+
+### Event city and the place search
+
+On the create and edit forms, organizers can pick the event's city with **Find
+city**. The free-text Location field is unchanged. Searches run only when
+**Find city** or Enter is pressed, never while typing. The server looks up cities with the
+[Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api)
+(GeoNames data) and caches each search for a day. No API key is needed.
+
+Before deploying, note Open-Meteo's terms:
+
+- The free API is for **non-commercial use only**, limited to 10,000 calls a
+  day, 5,000 an hour and 600 a minute. Shared hosting IPs may be limited sooner.
+  A commercial deployment needs a paid plan (a different host and an API key in
+  `lib/events/places.ts`).
+- The data is CC BY 4.0. Every screen that shows place results links to
+  Open-Meteo, and that link must stay.
+- If the service is down, **Find city** shows an error; everything else,
+  including text filters, keeps working.
+
 ## Comparing completed events
 
 Apply `supabase/migrations/20261215000000_event_comparison_data.sql`. On an
@@ -92,6 +177,10 @@ Comparison data is saved independently of the AI report; when first entered,
 attendance is prefilled from an existing report if available. The target is the
 event's current expected attendance. Editing an event's start can make its
 previously confirmed end invalid; reconfirm it to compare the event.
+
+Event comparison is for organizers and admins only. Guests don't see the
+**Event Comparison** sidebar link, and opening `/events/compare` sends them to
+their dashboard.
 
 Select two or more completed events from **Events > Compare events**.
 Attendance rate is actual attendance divided by registrations, multiplied by

@@ -7,6 +7,7 @@ import { WorkspaceHeader } from "@/app/_components/workspace-header";
 import { loadTurnout } from "@/lib/comparison/data";
 import { EventBrowser } from "./_components/event-browser";
 import { CreateEventLink } from "./_components/event-list";
+import { GuestEvents } from "./_components/guest-events";
 import { StatCards } from "./_components/stat-cards";
 import { EventsSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 
@@ -23,7 +24,9 @@ export default function EventsPage() {
 }
 
 async function Content() {
-  const user = await requireUser("manager", "admin");
+  const user = await requireUser();
+  // A guest sees the events they are invited to; organizers and admins see their own.
+  if (user.role === "guest") return <GuestEvents fullName={user.fullName} />;
   const events = await listEvents(user.id);
   const now = new Date();
   const turnout = await loadTurnout(events, now);
