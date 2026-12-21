@@ -9,6 +9,7 @@ import { GoogleButton } from "../_components/google-button";
 import { GuestButton } from "../_components/guest-button";
 import { CalendarCheckIcon } from "../_components/icons";
 import { SignInForm } from "./sign-in-form";
+import { FieldsSkeleton } from "@/app/_components/ui/skeleton";
 import { inviteReturnPath, scannerReturnPath } from "@/lib/qr/rules";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -27,7 +28,7 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
           <Suspense fallback={null}>
             <SignInNotices searchParams={searchParams} />
           </Suspense>
-          <Suspense fallback={<p className="text-sm text-slate-500">Loading sign-in...</p>}>
+          <Suspense fallback={<FieldsSkeleton rows={3} />}>
             <SignInOptions searchParams={searchParams} />
           </Suspense>
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-4">

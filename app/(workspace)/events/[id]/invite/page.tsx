@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
+import { InviteSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 import { requireUser } from "@/lib/auth/session";
 import { getEvent } from "@/lib/events/data";
 import { getInvitePath } from "@/lib/events/invite";
@@ -11,7 +12,7 @@ import { InvitePanel } from "./invite-panel";
 export const metadata = { title: "Invite guests" };
 
 export default function InvitePage({ params }: PageProps<"/events/[id]/invite">) {
-  return <Suspense fallback={<p className="p-6">Loading invite...</p>}><Content params={params} /></Suspense>;
+  return <Suspense fallback={<InviteSkeleton />}><Content params={params} /></Suspense>;
 }
 
 async function Content({ params }: Pick<PageProps<"/events/[id]/invite">, "params">) {
