@@ -30,7 +30,7 @@ const hooks = registerHooks({
 
 const { submitEvent } = await import("../../app/(workspace)/events/actions.ts");
 
-function session(status: "active" | "expired" | "regular" | "error") {
+function session(status: "active" | "expired" | "regular" | "error", onboarded = true) {
   Object.assign(globalThis, {
     __trialTestWrites: 0,
     __trialTestClient: {
@@ -38,9 +38,15 @@ function session(status: "active" | "expired" | "regular" | "error") {
       rpc: async () => status === "error"
         ? { data: null, error: { message: "unavailable" } }
         : { data: status, error: null },
-      from: () => ({
+      from: (table: string) => ({
         select: () => ({ eq: () => ({ maybeSingle: async () => ({
-          data: { full_name: "Organizer", role: "manager", role_chosen: true },
+          // Trial accounts are seeded with finished onboarding (lib/trial/sample-data.ts).
+          data: table !== "organisations"
+            ? { full_name: "Organizer", role: "manager", role_chosen: true }
+            : onboarded
+              ? { branding_saved_at: "2026-01-01T00:00:00Z", event_settings_completed_at: "2026-01-01T00:00:00Z" }
+              : null,
+          error: null,
         }) }) }),
       }),
     },
@@ -66,6 +72,18 @@ describe("protected event action", () => {
     session("error");
     await assert.rejects(submitEvent(null, {}, validForm()), /Could not check trial access/);
     assert.equal(Reflect.get(globalThis, "__trialTestWrites"), 0);
+  });
+
+  it("sends an organizer who left onboarding back to it before creating an event", async () => {
+    session("regular", false);
+    await assert.rejects(submitEvent(null, {}, validForm()), /REDIRECT:\/onboarding\/organisation\?required=event/);
+    assert.equal(Reflect.get(globalThis, "__trialTestWrites"), 0);
+  });
+
+  it("still lets an unfinished organizer edit an existing event", async () => {
+    session("regular", false);
+    await assert.rejects(submitEvent("event-id", {}, validForm()), /REDIRECT:\/events\/event-id\?saved=updated/);
+    assert.equal(Reflect.get(globalThis, "__trialTestWrites"), 1);
   });
 
   for (const status of ["active", "regular"] as const) {
