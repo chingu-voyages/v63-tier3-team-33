@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/session";
 import { saveAttendee } from "@/lib/attendees/data";
-import { readAttendeeForm, type AttendeeInput } from "@/lib/attendees/rules";
+import { ATTENDEE_MESSAGES, readAttendeeForm, type AttendeeInput } from "@/lib/attendees/rules";
 
 export type AttendeeState = { message?: string; values?: AttendeeInput };
 
 export async function submitAttendee(eventId: string, id: string | undefined, form: FormData): Promise<AttendeeState> {
   await requireUser("manager", "admin");
   const { source, ...fields } = readAttendeeForm(form);
-  if (!fields.name || !fields.contact) return { message: "Enter a name and contact details.", values: { ...fields, source: source ?? "" } };
+  if (!fields.contact) return { message: ATTENDEE_MESSAGES.contactMissing, values: { ...fields, source: source ?? "" } };
   if (source === null) return { message: "Choose a source from the list.", values: { ...fields, source: "" } };
   const values = { ...fields, source };
   try {

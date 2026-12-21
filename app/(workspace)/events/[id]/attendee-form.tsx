@@ -7,8 +7,8 @@ import { SOURCE_OPTIONS, sourceLabel, UNKNOWN_SOURCE, type Attendee } from "@/li
 import { submitAttendee, type AttendeeState } from "./attendee-action";
 
 const fields = [
-  { name: "name", label: "Name", placeholder: "e.g. Ada Lovelace", required: true, maxLength: 150 },
-  { name: "contact", label: "Contact details", placeholder: "Email or phone number", required: true, maxLength: 250 },
+  { name: "contact", label: "Contact details", placeholder: "Guest's email address", required: true, maxLength: 250 },
+  { name: "name", label: "Name (optional)", placeholder: "e.g. Ada Lovelace", required: false, maxLength: 150 },
 ] as const;
 
 export function AttendeeForm({ eventId, attendee, onSaved }: { eventId: string; attendee?: Attendee; onSaved: () => void }) {
@@ -21,7 +21,7 @@ export function AttendeeForm({ eventId, attendee, onSaved }: { eventId: string; 
   const idFor = (name: string) => `attendee-${attendee?.registration_id ?? "new"}-${name}`;
   const source = sourceLabel(values?.source ?? "");
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} noValidate className="space-y-4">
       <FormAlert>{state.message}</FormAlert>
       <div className="grid gap-4 sm:grid-cols-3">
         {fields.map(({ label, ...field }) => (

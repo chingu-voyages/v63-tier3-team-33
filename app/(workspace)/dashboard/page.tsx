@@ -25,6 +25,17 @@ export default function DashboardPage(props: PageProps<"/dashboard">) {
   );
 }
 
+async function InviteBanner({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
+  const { invite } = await searchParams;
+  if (invite === "claimed") {
+    return <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">You&apos;re on the guest list. Your ticket is under &quot;Your event tickets&quot;.</p>;
+  }
+  if (invite === "failed" || invite === "invalid") {
+    return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">This invite link isn&apos;t valid any more, or your email address isn&apos;t confirmed.</p>;
+  }
+  return null;
+}
+
 async function Content({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
   const user = await requireUser();
   const events = user.role === "guest" ? null : await listEvents(user.id);
@@ -36,6 +47,7 @@ async function Content({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
       <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 md:px-8">
         <VerifiedBanner searchParams={searchParams} />
         <OnboardingCompleteBanner searchParams={searchParams} />
+        <InviteBanner searchParams={searchParams} />
         {events ? (
           <>
             <section className="flex flex-wrap items-center justify-between gap-4">
