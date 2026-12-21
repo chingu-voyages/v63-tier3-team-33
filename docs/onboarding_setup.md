@@ -50,6 +50,19 @@ their next unfinished step. Finished steps aren't repeated. Other roles still go
 to their own home page. A returning Organizer can revisit Event Settings to
 update the saved values. A failed save keeps the entered values and shows an error.
 
+**Onboarding is required before creating events.** An Organizer can leave with
+"Back to Dashboard", but until all three steps are saved:
+
+- the Dashboard and Events pages show a "Finish setting up your organisation"
+  banner linking to their next unfinished step;
+- `/events/new`, creating an event (`submitEvent` without an id) and AI event
+  suggestions redirect to that step with `?required=event`, which shows a note
+  explaining why. `requireOnboardingForEvents()` in `lib/onboarding/progress.ts`
+  does the check; call it in any new event-creation page or Server Action.
+
+Editing existing events still works, and admins and guests are never asked to
+onboard. Trial accounts are seeded with finished onboarding.
+
 The old Step 3 never saved settings or recorded completion, so the migration
 cannot distinguish an Organizer who completed it from one who stopped after
 branding. To avoid repeating onboarding for existing users, it marks all
