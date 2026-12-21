@@ -47,8 +47,8 @@ export const TIMEZONES = [
 ] as const;
 
 export const REGISTRATION_MODES = [
-  { value: "open", label: "Open Registration", description: "Anyone can register via the event link." },
-  { value: "invite_only", label: "Invite Only", description: "Only invited guests can register." },
+  { value: "open", label: "Open Registration", description: "Guests can find your upcoming events and register themselves." },
+  { value: "invite_only", label: "Invite Only", description: "Only guests you add to the attendee list can attend." },
 ] as const;
 
 // AC5: SMS needs a phone number and an SMS provider, which a later ticket adds.
