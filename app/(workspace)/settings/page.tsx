@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
+import { SettingsSkeleton } from "@/app/(workspace)/_components/page-skeletons";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsForms } from "./settings-forms";
@@ -7,7 +8,7 @@ import { SettingsForms } from "./settings-forms";
 export const metadata = { title: "Profile & settings" };
 
 export default function SettingsPage() {
-  return <Suspense fallback={<p className="p-6">Loading…</p>}><Content /></Suspense>;
+  return <Suspense fallback={<SettingsSkeleton />}><Content /></Suspense>;
 }
 
 async function Content() {
