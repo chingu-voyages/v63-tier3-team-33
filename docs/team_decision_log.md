@@ -18,5 +18,6 @@
 | Definition of Done | Meet Jira acceptance criteria; add or update and pass relevant tests; obtain two human reviews; update documentation when needed; introduce no known regressions or breakage. |
 | Coordination | Weekly meeting Tuesday/Wednesday, 1:00–2:00 PM EST (18:00–19:00 UTC). |
 | Authentication | Supabase Auth (email + password, 6-digit email OTP verification). Roles (`admin`/`manager`/`guest`) live in `public.profiles` protected by RLS; `admin` is granted only via SQL, never at sign-up. Transactional email sent by Brevo via Supabase custom SMTP (no email SDK in the app). See [auth setup](./auth_setup.md). |
+| Role switching | Regular accounts may switch their own active role between `manager` (organizer) and `guest` from the avatar menu or at sign-in, via `public.switch_own_role()`. One active role per account (not per session); admins and guest trials cannot switch. Separate accounts per role were rejected: Supabase allows one session per browser and tickets are matched by email. |
 | Testing (unit) | Node's built-in `node:test` runner (`npm test`); no test framework dependency. |
 | AI assistance | Permitted with developer ownership and understanding; normal review, testing, and quality standards still apply. |

@@ -79,7 +79,7 @@ the repo or `.env`.
 | Name, email, picture, Google ID | Stored by Supabase on the user and identity; name and an https-only picture are copied to `profiles` |
 | Unverified Google email | Supabase refuses to sign the user in and returns `provider_email_needs_verification` |
 | No duplicate accounts | One user per verified email: a Google login with the same verified email as an existing account is **linked** to it, not duplicated |
-| Existing role preserved | The callback never writes a role. Only `choose_account_type()` can, once, and only while `role_chosen` is false |
+| Existing role preserved | The callback never writes a role. `choose_account_type()` sets it once, while `role_chosen` is false; afterwards only the user's own organizer/guest switch (`switch_own_role()`) changes it |
 | Nobody can pick admin | Rejected in the form action, in the database function, and by the trigger |
 | Open redirects | `safeNextPath()` only allows same-site paths |
 | Roles apply to Google users | `requireUser()` reads `profiles`, exactly as for email users |
