@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { loadBrowserQr, loadBrowserStyle, rasterLogo, renderQrWithFallback } from "@/lib/qr/browser";
 import type { QrBrand } from "@/lib/qr/data";
 import { qrPresetFor } from "@/lib/qr/rules";
+import { useBrowserSpelling } from "@/lib/locale/browser";
+import { localizeSpelling } from "@/lib/locale/rules";
 
 type State = { src: string; warning?: string } | { error: string } | null;
 
@@ -22,6 +24,7 @@ type Props = {
 
 export function BrandedQr({ data, brand, printable = false, caption, label = "Event QR code" }: Props) {
   const [state, setState] = useState<State>(null);
+  const spelling = useBrowserSpelling();
 
   useEffect(() => {
     let active = true;
@@ -61,7 +64,7 @@ export function BrandedQr({ data, brand, printable = false, caption, label = "Ev
         if (!result.svg) throw new Error("The QR code could not be verified.");
         objectUrl = URL.createObjectURL(new Blob([result.svg], { type: "image/svg+xml" }));
         const warnings = [
-          !logo && "No organization logo has been uploaded.",
+          !logo && "No organisation logo has been uploaded.",
           !dark && "Brand colors lack contrast, so black is used for reliable scanning.",
           rendered.attempt === 1 && "The logo could not be added, so the QR code was generated without it.",
           rendered.attempt === 2 && "Brand colors could not be used, so the QR code was generated in black.",
@@ -87,7 +90,7 @@ export function BrandedQr({ data, brand, printable = false, caption, label = "Ev
       {/* A blob URL keeps the ticket token out of image request logs. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={state.src} alt={label} className="w-64 max-w-full bg-white" />
-      {state.warning && <p className="text-sm text-amber-800">{state.warning}</p>}
+      {state.warning && <p className="text-sm text-amber-800">{localizeSpelling(state.warning, spelling)}</p>}
       {printable && <button type="button" onClick={() => window.print()} className="no-print rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700">Print QR code</button>}
     </div>
   );
