@@ -8,6 +8,7 @@ import {
   isDemoVisitor,
   readRememberMe,
   readSignInForm,
+  signInRoleSwitch,
   validateSignIn,
   withSessionLifetime,
   type SignInInput,
@@ -135,6 +136,25 @@ describe("accountTypeMismatch", () => {
   it("falls back to the generic message for unknown values", () => {
     assert.equal(accountTypeMismatch("superuser", "guest"), SIGN_IN_MESSAGES.invalidCredentials);
     assert.equal(accountTypeMismatch("guest", "something"), SIGN_IN_MESSAGES.invalidCredentials);
+  });
+});
+
+describe("signInRoleSwitch", () => {
+  it("switches organizers and guests to the type they picked", () => {
+    assert.equal(signInRoleSwitch("guest", "manager"), "guest");
+    assert.equal(signInRoleSwitch("manager", "guest"), "manager");
+  });
+
+  it("does nothing when the type already matches", () => {
+    assert.equal(signInRoleSwitch("manager", "manager"), undefined);
+    assert.equal(signInRoleSwitch("guest", "guest"), undefined);
+  });
+
+  it("never switches admins or unknown values", () => {
+    assert.equal(signInRoleSwitch("guest", "admin"), undefined);
+    assert.equal(signInRoleSwitch("admin", "guest"), undefined);
+    assert.equal(signInRoleSwitch("superuser", "manager"), undefined);
+    assert.equal(signInRoleSwitch("guest", "something"), undefined);
   });
 });
 

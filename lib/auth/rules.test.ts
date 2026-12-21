@@ -16,6 +16,7 @@ import {
   isSelfServiceRole,
   otpErrorMessage,
   readSignUpForm,
+  switchTargetFor,
   validateOtp,
   validateSignUp,
   type SignUpInput,
@@ -175,6 +176,12 @@ describe("roles", () => {
     assert.equal(homePathFor("manager"), "/onboarding/organisation");
     assert.equal(homePathFor("guest"), "/dashboard");
     assert.equal(homePathFor("admin"), "/dashboard");
+  });
+
+  it("switches organizers and guests to each other's view, never admins", () => {
+    assert.equal(switchTargetFor("manager"), "guest");
+    assert.equal(switchTargetFor("guest"), "manager");
+    assert.equal(switchTargetFor("admin"), undefined);
   });
 });
 
