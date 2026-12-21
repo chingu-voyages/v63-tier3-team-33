@@ -17,7 +17,7 @@ export async function GuestDashboard() {
     <section aria-labelledby="guest-events" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 id="guest-events" className="text-2xl font-bold text-primary">Your events</h2>
+          <h2 id="guest-events" className="text-2xl font-bold text-primary">Your event tickets</h2>
           <p className="mt-1 text-sm text-slate-600">Events you&apos;re signed up for, with your tickets.</p>
         </div>
         <Link href="/events" className={findLink}><Icon name="search" className="size-4" /> Find events</Link>
