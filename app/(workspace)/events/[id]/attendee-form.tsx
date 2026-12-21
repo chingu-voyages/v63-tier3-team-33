@@ -7,8 +7,8 @@ import type { Attendee } from "@/lib/attendees/rules";
 import { submitAttendee, type AttendeeState } from "./attendee-action";
 
 const fields = [
-  { name: "name", label: "Name", placeholder: "e.g. Ada Lovelace", required: true, maxLength: 150 },
-  { name: "contact", label: "Contact details", placeholder: "Email or phone number", required: true, maxLength: 250 },
+  { name: "contact", label: "Contact details", placeholder: "Guest's email address", required: true, maxLength: 250 },
+  { name: "name", label: "Name (optional)", placeholder: "e.g. Ada Lovelace", required: false, maxLength: 150 },
   { name: "source", label: "Source", placeholder: "e.g. Social media", required: false, maxLength: 100 },
 ] as const;
 
@@ -19,7 +19,7 @@ export function AttendeeForm({ eventId, attendee, onSaved }: { eventId: string; 
     return result;
   }, {});
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} noValidate className="space-y-4">
       <FormAlert>{state.message}</FormAlert>
       <div className="grid gap-4 sm:grid-cols-3">
         {fields.map(({ label, ...field }) => {

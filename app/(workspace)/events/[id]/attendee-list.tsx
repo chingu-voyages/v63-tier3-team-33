@@ -3,7 +3,7 @@
 import { Fragment, useState } from "react";
 import { Icon } from "@/app/_components/ui/icon";
 import { controlClass } from "@/app/onboarding/_components/form-controls";
-import { filterAttendees, type Attendee } from "@/lib/attendees/rules";
+import { attendeeLabel, filterAttendees, type Attendee } from "@/lib/attendees/rules";
 import { AttendeeForm } from "./attendee-form";
 import { CheckInButton } from "./check-in-button";
 
@@ -36,7 +36,8 @@ export function AttendeeList({ eventId, attendees }: { eventId: string; attendee
           </thead>
           <tbody className="divide-y divide-line">
             {matches.map((attendee) => {
-              const { registration_id: id, name, contact, source } = attendee;
+              const { registration_id: id, contact, source } = attendee;
+              const name = attendeeLabel(attendee);
               const open = editing === id;
               return <Fragment key={id}>
                 <tr>

@@ -6,6 +6,13 @@ export function readAttendeeForm(form: FormData): AttendeeInput {
   return { name: field("name"), contact: field("contact"), source: field("source") };
 }
 
+export const ATTENDEE_MESSAGES = { contactMissing: "Enter contact details." } as const;
+
+/** The name shown in the attendee list: the typed name, otherwise the contact (email). */
+export function attendeeLabel(attendee: Pick<Attendee, "name" | "contact">): string {
+  return attendee.name.trim() || attendee.contact.trim();
+}
+
 export function filterAttendees(attendees: Attendee[], query: string): Attendee[] {
   const term = query.trim().toLowerCase();
   return attendees.filter((a) => [a.name, a.registration_id].some((value) => value.toLowerCase().includes(term)));

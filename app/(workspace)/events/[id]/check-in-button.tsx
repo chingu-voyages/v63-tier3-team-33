@@ -11,7 +11,7 @@ export function CheckInButton({ eventId, attendee }: { eventId: string; attendee
   const checkedIn = !!attendee.checked_in_at;
   return (
     <div>
-      <button type="button" disabled={pending} aria-pressed={checkedIn} aria-label={`Checked in: ${attendee.name}`}
+      <button type="button" disabled={pending} aria-pressed={checkedIn} aria-label={`Checked in: ${attendee.name || attendee.contact}`}
         onClick={() => startTransition(async () => {
           setFailed(!await setCheckedIn(eventId, attendee.registration_id, !checkedIn).catch(() => false));
         })}
