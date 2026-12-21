@@ -6,6 +6,7 @@ import { VerifiedBanner } from "@/app/_components/verified-banner";
 import { BuildingIcon } from "@/app/(auth)/_components/icons";
 import { OnboardingFrame } from "../_components/onboarding-frame";
 import { StepCard } from "../_components/step-card";
+import { SetupRequiredNotice } from "../_components/setup-required-notice";
 import { OrganisationForm } from "./organisation-form";
 import { FieldsSkeleton } from "@/app/_components/ui/skeleton";
 
@@ -34,6 +35,7 @@ async function Content({ searchParams }: Pick<PageProps<"/onboarding/organisatio
   return (
     <div className="space-y-6">
       <VerifiedBanner searchParams={searchParams} />
+      <SetupRequiredNotice searchParams={searchParams} />
       <OrganisationForm saved={saved} />
     </div>
   );

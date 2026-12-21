@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/auth/session";
 import { listEvents } from "@/lib/events/data";
 import { VerifiedBanner } from "@/app/_components/verified-banner";
 import { OnboardingCompleteBanner } from "@/app/_components/onboarding-complete-banner";
+import { FinishSetupBanner } from "@/app/_components/finish-setup-banner";
+import { pendingOnboardingPath } from "@/lib/onboarding/progress";
 import { WorkspaceHeader } from "@/app/_components/workspace-header";
 import { loadTurnout } from "@/lib/comparison/data";
 import { CreateEventLink, EventList } from "../events/_components/event-list";
@@ -38,7 +40,10 @@ async function InviteBanner({ searchParams }: Pick<PageProps<"/dashboard">, "sea
 
 async function Content({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
   const user = await requireUser();
-  const events = user.role === "guest" ? null : await listEvents(user.id);
+  const [events, setupPath] = await Promise.all([
+    user.role === "guest" ? null : listEvents(user.id),
+    pendingOnboardingPath(user),
+  ]);
   const now = new Date();
   const turnout = events ? await loadTurnout(events, now) : {};
   return (
@@ -48,6 +53,7 @@ async function Content({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
         <VerifiedBanner searchParams={searchParams} />
         <OnboardingCompleteBanner searchParams={searchParams} />
         <InviteBanner searchParams={searchParams} />
+        {setupPath && <FinishSetupBanner href={setupPath} />}
         {events ? (
           <>
             <section className="flex flex-wrap items-center justify-between gap-4">

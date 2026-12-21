@@ -9,12 +9,13 @@ import { createClient } from "@/lib/supabase/server";
 import { SettingsIcon } from "@/app/(auth)/_components/icons";
 import { OnboardingFrame } from "../_components/onboarding-frame";
 import { StepCard } from "../_components/step-card";
+import { SetupRequiredNotice } from "../_components/setup-required-notice";
 import { EventSettingsForm } from "./event-settings-form";
 import { FieldsSkeleton } from "@/app/_components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Event settings" };
 
-export default function EventSettingsPage() {
+export default function EventSettingsPage(props: PageProps<"/onboarding/event-settings">) {
   return (
     <OnboardingFrame current="event-settings">
 
@@ -24,7 +25,10 @@ export default function EventSettingsPage() {
         subtitle="Configure your default event preferences and settings."
       >
         <Suspense fallback={<FieldsSkeleton rows={4} />}>
-          <Content />
+          <div className="space-y-6">
+            <SetupRequiredNotice searchParams={props.searchParams} />
+            <Content />
+          </div>
         </Suspense>
       </StepCard>
     </OnboardingFrame>
