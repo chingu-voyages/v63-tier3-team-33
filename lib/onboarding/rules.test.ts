@@ -4,10 +4,13 @@ import {
   ABOUT_MAX_LENGTH,
   ORGANISATION_MESSAGES,
   ORGANISATION_NAME_MAX_LENGTH,
+  SETUP_REQUIRED_PARAM,
   isValidWebsite,
   nextOnboardingPath,
   normaliseWebsite,
+  pendingOnboardingStep,
   readOrganisationForm,
+  setupRequiredPath,
   validateOrganisation,
   type OrganisationInput,
 } from "./rules.ts";
@@ -118,5 +121,23 @@ describe("nextOnboardingPath", () => {
 
   it("sends a manager with saved event settings to the dashboard", () => {
     assert.equal(nextOnboardingPath({ organisationSaved: true, brandingSaved: true, eventSettingsSaved: true }), "/dashboard");
+  });
+});
+
+describe("pendingOnboardingStep", () => {
+  it("names the first unfinished step, so event creation can send the organizer there", () => {
+    assert.equal(pendingOnboardingStep({ organisationSaved: false, brandingSaved: false, eventSettingsSaved: false })?.key, "organisation");
+    assert.equal(pendingOnboardingStep({ organisationSaved: true, brandingSaved: false, eventSettingsSaved: false })?.key, "brand");
+    assert.equal(pendingOnboardingStep({ organisationSaved: true, brandingSaved: true, eventSettingsSaved: false })?.key, "event-settings");
+  });
+
+  it("is undefined once onboarding is finished", () => {
+    assert.equal(pendingOnboardingStep({ organisationSaved: true, brandingSaved: true, eventSettingsSaved: true }), undefined);
+  });
+});
+
+describe("setupRequiredPath", () => {
+  it("marks the step so it can explain why the organizer is there", () => {
+    assert.equal(setupRequiredPath("/onboarding/brand"), `/onboarding/brand?${SETUP_REQUIRED_PARAM}=event`);
   });
 });

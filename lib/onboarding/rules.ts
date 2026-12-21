@@ -13,10 +13,25 @@ export type OnboardingProgress = { organisationSaved: boolean; brandingSaved: bo
  * Setup, Brand Customization and Event Settings are saved, go to the dashboard.
  */
 export function nextOnboardingPath(progress: OnboardingProgress): string {
-  if (!progress.organisationSaved) return ONBOARDING_STEPS[0].path;
-  if (!progress.brandingSaved) return ONBOARDING_STEPS[1].path;
-  if (!progress.eventSettingsSaved) return ONBOARDING_STEPS[2].path;
-  return "/dashboard";
+  return pendingOnboardingStep(progress)?.path ?? "/dashboard";
+}
+
+/** The first unfinished onboarding step, or undefined once all three are saved. */
+export function pendingOnboardingStep(progress: OnboardingProgress): (typeof ONBOARDING_STEPS)[number] | undefined {
+  if (!progress.organisationSaved) return ONBOARDING_STEPS[0];
+  if (!progress.brandingSaved) return ONBOARDING_STEPS[1];
+  if (!progress.eventSettingsSaved) return ONBOARDING_STEPS[2];
+  return undefined;
+}
+
+/**
+ * Added to an onboarding URL when an organizer was sent there because they tried
+ * to create an event before finishing setup, so the step can say why.
+ */
+export const SETUP_REQUIRED_PARAM = "required";
+
+export function setupRequiredPath(stepPath: string): string {
+  return `${stepPath}?${SETUP_REQUIRED_PARAM}=event`;
 }
 
 export const ORGANISATION_TYPES = [
