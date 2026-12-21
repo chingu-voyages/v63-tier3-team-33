@@ -3,7 +3,7 @@
 import { Fragment, useState } from "react";
 import { Icon } from "@/app/_components/ui/icon";
 import { controlClass } from "@/app/onboarding/_components/form-controls";
-import { attendeeLabel, filterAttendees, type Attendee } from "@/lib/attendees/rules";
+import { attendeeLabel, filterAttendees, sourceLabel, type Attendee } from "@/lib/attendees/rules";
 import { AttendeeForm } from "./attendee-form";
 import { CheckInButton } from "./check-in-button";
 
@@ -45,7 +45,7 @@ export function AttendeeList({ eventId, attendees }: { eventId: string; attendee
                     <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700 uppercase">{Array.from(name)[0]}</span>
                     <span className="[overflow-wrap:anywhere]">{name}</span></div></td>
                   <td className="min-w-32 px-4 py-3.5 [overflow-wrap:anywhere]">{contact}</td>
-                  <td className="px-4 py-3.5">{source ? <span className="inline-block rounded-full bg-brand-100 px-2.5 py-1 font-bold text-brand-700">{source}</span> : "—"}</td>
+                  <td className="px-4 py-3.5"><span className="inline-block rounded-full bg-brand-100 px-2.5 py-1 font-bold whitespace-nowrap text-brand-700">{sourceLabel(source)}</span></td>
                   <td className="px-4 py-3.5 whitespace-nowrap">{id}</td>
                   <td className="px-4 py-3.5"><div className="flex items-start gap-2"><CheckInButton eventId={eventId} attendee={attendee} /><button type="button" aria-expanded={open} aria-label={`${open ? "Cancel editing" : "Edit"} ${name}`}
                     onClick={() => setEditing(open ? "" : id)} className={buttonClass}>{open ? "Cancel" : "Edit"}</button></div></td>

@@ -9,8 +9,10 @@ export type AttendeeState = { message?: string; values?: AttendeeInput };
 
 export async function submitAttendee(eventId: string, id: string | undefined, form: FormData): Promise<AttendeeState> {
   await requireUser("manager", "admin");
-  const values = readAttendeeForm(form);
-  if (!values.contact) return { message: ATTENDEE_MESSAGES.contactMissing, values };
+  const { source, ...fields } = readAttendeeForm(form);
+  if (!fields.contact) return { message: ATTENDEE_MESSAGES.contactMissing, values: { ...fields, source: source ?? "" } };
+  if (source === null) return { message: "Choose a source from the list.", values: { ...fields, source: "" } };
+  const values = { ...fields, source };
   try {
     await saveAttendee(eventId, values, id);
   } catch (error) {

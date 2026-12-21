@@ -1,6 +1,6 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
-import { filterAttendees, readAttendeeForm, turnoutBySource } from "./rules.ts";
+import { filterAttendees, readAttendeeForm, sourceLabel, turnoutBySource } from "./rules.ts";
 
 const ada = { registration_id: "REG-1A2B3C4D", name: "Ada Lovelace", contact: "ada@example.com", source: "", checked_in_at: null };
 const alan = { registration_id: "REG-9F8E7D6C", name: "Alan Turing", contact: "555-0100", source: "Email", checked_in_at: null };
@@ -15,22 +15,45 @@ it("filters attendees by partial or full name or registration ID", () => {
   assert.deepEqual(search("example.com"), []);
 });
 
-it("reads and trims submitted attendee fields", () => {
+it("reads and trims submitted attendee fields, recording a blank source as Unknown", () => {
   const form = new FormData();
   form.set("name", "  Ada  ");
-  assert.deepEqual(readAttendeeForm(form), { name: "Ada", contact: "", source: "" });
+  assert.deepEqual(readAttendeeForm(form), { name: "Ada", contact: "", source: "Unknown" });
+});
+
+it("accepts only listed sources, using their standard labels", () => {
+  const read = (source: string) => {
+    const form = new FormData();
+    form.set("source", source);
+    return readAttendeeForm(form).source;
+  };
+  assert.equal(read(" social media "), "Social Media");
+  assert.equal(read("Referral"), "Referral");
+  assert.equal(read("  "), "Unknown");
+  assert.equal(read("Flyer"), null);
+  assert.equal(read("Unknown"), null);
+});
+
+it("labels stored sources consistently, folding unlisted text into Other", () => {
+  assert.equal(sourceLabel("Email"), "Email");
+  assert.equal(sourceLabel(" email "), "Email");
+  for (const blank of ["", " ", "unknown", "Unknown"]) assert.equal(sourceLabel(blank), "Unknown");
+  assert.equal(sourceLabel("Flyer"), "Other");
 });
 
 it("counts registrations and check-ins for every source, including Unknown", () => {
   const at = "2026-12-19T12:00:00Z";
-  const attendees = [["Email", at], [" email ", null], ["", at], ["unknown", null], [" ", null], ["Flyer", null]]
+  const attendees = [["Email", at], [" email ", null], ["", at], ["unknown", null], [" ", null], ["Flyer", null],
+    ["Social Media", at], ["social media", null], ["Other", null]]
     .map(([source, checked_in_at]) => ({ source: source ?? "", checked_in_at }));
   assert.deepEqual(turnoutBySource(attendees), [
     { name: "Unknown", registrations: 3, checkIns: 1 },
     { name: "Email", registrations: 2, checkIns: 1 },
-    { name: "Flyer", registrations: 1, checkIns: 0 },
+    { name: "Other", registrations: 2, checkIns: 0 },
+    { name: "Social Media", registrations: 2, checkIns: 1 },
   ]);
   attendees[5] = { source: "Email", checked_in_at: at };
-  assert.deepEqual(turnoutBySource(attendees)[0], { name: "Email", registrations: 3, checkIns: 2 });
+  attendees[8] = { source: "Email", checked_in_at: null };
+  assert.deepEqual(turnoutBySource(attendees)[0], { name: "Email", registrations: 4, checkIns: 2 });
   assert.deepEqual(turnoutBySource([]), []);
 });
